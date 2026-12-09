@@ -16,7 +16,7 @@ Software de análisis electoral en tiempo real y comparativa historiográfica, c
 | **Conversión de votos** (Nohlen) | D'Hondt, Sainte-Laguë, Hare, Droop, regla art. 263, umbrales, magnitud, escenarios |
 | **Sistema de partidos** (Lijphart) | NEP, Gallagher, HHI, Loosemore-Hanby, Rae |
 | **Historiografía** (Rokkan) | Volatilidad de Pedersen, clivajes, congelamiento |
-| **Geografía electoral** | Mapa de departamentos, nacionalización de partidos |
+| **Geografía electoral** | Mapa real de Colombia por departamento o municipio (límites oficiales DANE, sin conexión), cartograma y nacionalización de partidos |
 | **Auditoría** | Consistencia, Benford, dígitos, sellos SHA-256, bitácora |
 
 ## Uso
@@ -32,9 +32,11 @@ Columnas del CSV: `codigo, nombre, nivel, codigo_padre, poblacion, censo, votant
 | <img src="docs/img/conversion.png" width="440"> | <img src="docs/img/lijphart.png" width="440"> |
 | **Marco legal de Colombia** | **Puestos de votación** |
 | <img src="docs/img/colombia.png" width="440"> | <img src="docs/img/puestos.png" width="440"> |
+| **Mapa de Colombia por municipio** | |
+| <img src="docs/img/mapa.png" width="440"> | |
 
 ## Probarlo con datos de ejemplo
-En la carpeta [`ejemplos/`](ejemplos/) hay archivos 100 % simulados: un PDF y un CSV de mesas, puestos con coordenadas y un CSV de departamentos con las curules del Decreto 0719. Dentro de la app, abra **Manual** para el paso a paso.
+En la carpeta [`ejemplos/`](ejemplos/) hay archivos 100 % simulados: un PDF y un CSV de mesas, puestos con coordenadas y un CSV de departamentos con las curules del Decreto 0719 y uno de los 1.122 municipios con códigos DANE reales para ver el mapa. Dentro de la app, abra **Manual** para el paso a paso.
 
 ## Desarrollo
 ```bash

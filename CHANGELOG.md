@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 — 2026-12-09
+- **Mapa real de Colombia:** en *Geografía electoral* ahora se ve el país por **departamento o municipio**, con los límites oficiales del DANE (Marco Geoestadístico 2025) incluidos en la aplicación, sin conexión. Se colorea por voto de un partido, primera fuerza, participación, abstención, NEP, margen o volatilidad.
+- Los territorios se ubican por **código DANE**; si Excel quitó el cero inicial (5001 en vez de 05001) se completa solo. San Andrés y Providencia aparecen en un recuadro. Si los códigos no son DANE, se mantiene el cartograma de cuadros con un aviso.
+- Nuevo ejemplo simulado con los 1.122 municipios (códigos y nombres reales, votos ficticios).
+- Despliegue de la página más estable.
+
 ## 1.3.1 — 2026-12-09
 - **Interfaz más limpia:** la ayuda de cada pantalla aparece abierta solo mientras no haya datos y luego se recoge en una sola línea; menú lateral sin textos de apoyo; botones superiores discretos; indicadores en cuadrícula de 4; subpestañas tipo selector.
 - **Instaladores de Windows con nombres distintos:** el instalador y la versión portable ya no se pisan entre sí.
