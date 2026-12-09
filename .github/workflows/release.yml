@@ -38,6 +38,7 @@ jobs:
               if [ "$actual" = "$target" ]; then echo "$tag al día"; continue; fi
               gh release delete "$tag" --cleanup-tag --yes
             fi
+            git tag -f "$tag" "$target" >/dev/null; git push -f origin "refs/tags/$tag" || echo "no se pudo subir la etiqueta $tag"
             title=$(head -n1 "$f"); tail -n +2 "$f" > /tmp/notes.md
             if [ "$tag" = "v$LAST" ]; then
               gh release create "$tag" --target "$target" --title "$title" --notes-file /tmp/notes.md "dist/ELECTRA-v$LAST.zip" "dist/ELECTRA-v$LAST.zip.sha256"
