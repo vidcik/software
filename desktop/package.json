@@ -19,13 +19,40 @@
     "appId": "co.electra.app",
     "productName": "ELECTRA",
     "asar": true,
-    "files": ["main.js", "app/**"],
-    "directories": { "output": "dist" },
+    "files": [
+      "main.js",
+      "app/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
     "artifactName": "ELECTRA-${version}-${os}-${arch}.${ext}",
-    "win": { "target": ["nsis", "portable"] },
-    "mac": { "target": ["dmg"], "category": "public.app-category.productivity" },
-    "linux": { "target": ["AppImage"], "category": "Office" }
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.png"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.productivity"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Office"
+    },
+    "nsis": {
+      "artifactName": "ELECTRA-Instalador-${version}-win-x64.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "portable": {
+      "artifactName": "ELECTRA-Portable-${version}-win-x64.${ext}"
+    }
   }
 }
-
-
