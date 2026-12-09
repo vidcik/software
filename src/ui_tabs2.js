@@ -112,7 +112,7 @@ function renderLij() {
   const Mavg = e.cfg.mode === 'distritos' ? (alloc.districts.length ? alloc.totalM / alloc.districts.length : 0) : alloc.totalM;
   const ref = X.seatProductNs(Mavg, alloc.totalM);
   const g = idx.gallagher, tipo = !prop ? '—' : g >= 8 && nsR < 3 ? 'Perfil <b>mayoritario</b>: alta desproporción y pocos partidos parlamentarios.' : g < 5 && nsR >= 3 ? 'Perfil <b>consensual / proporcional</b>: baja desproporción y pluralidad de partidos.' : 'Perfil <b>mixto</b>: combina rasgos mayoritarios y proporcionales.';
-  const terr = A.view.map(t => { const tot = sum(A.pids.map(p => t.votes[p] || 0)); const sh = A.pids.map(p => tot > 0 ? (t.votes[p] || 0) / tot : 0); const o = sh.map((s, i) => ({ s, i })).sort((a, b) => b.s - a.s); return { t, nep: X.nepOf(sh), win: e.parties[o[0].i], ws: o[0].s * 100, mg: (o[0].s - (o[1] ? o[1].s : 0)) * 100, part: t.censo > 0 ? t.votantes / t.censo * 100 : null, tot }; }).filter(r => r.tot > 0).sort((a, b) => b.nep - a.nep);
+  const terr = A.view.map(t => { const tot = sum(A.pids.map(p => t.votes[p] || 0)); const sh = A.pids.map(p => tot > 0 ? (t.votes[p] || 0) / tot : 0); const o = sh.map((s, i) => ({ s, i })).sort((a, b) => b.s - a.s); if (!o.length) return { t, tot: 0 }; return { t, nep: X.nepOf(sh), win: e.parties[o[0].i], ws: o[0].s * 100, mg: (o[0].s - (o[1] ? o[1].s : 0)) * 100, part: t.censo > 0 ? t.votantes / t.censo * 100 : null, tot }; }).filter(r => r.tot > 0).sort((a, b) => b.nep - a.nep);
   const mxNep = Math.max(1, ...terr.map(x => x.nep));
 
   return `<div class="kpis mb">${kpi('NEP en votos (Nv)', fD(idx.nv), 'Fragmentación electoral: ' + nvSys, 'hl')}${kpi('NEP en escaños (Ns)', prop ? fD(idx.ns) : '—', 'Parlamentaria: ' + partySys, 'hl')}

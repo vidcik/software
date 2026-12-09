@@ -50,9 +50,31 @@ function renderTop() {
     <select id="elecSel" title="Elección activa">${S.elections.map(e => opt(e.id, e.name + ' · ' + e.date, S.activeId)).join('')}</select>
     <button class="btn" data-tab="help" title="Manual de uso">❓ Ayuda</button><button class="btn" data-act="printPage" title="Imprimir o guardar como PDF">🖨 Imprimir / PDF</button><button class="btn" data-act="theme" title="Cambiar tema claro/oscuro">◐ Tema</button>`;
 }
+/* Accesibilidad: etiqueta los controles que no la tienen y vuelve enfocables las tablas con desplazamiento (lectores de pantalla y teclado). */
+function autoLabel(root) {
+  try {
+    root.querySelectorAll('input,select,textarea').forEach(el => {
+      if (el.type === 'hidden' || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || (el.id && root.querySelector(`label[for="${el.id}"]`)) || el.closest('label')) return;
+      let txt = el.title || el.placeholder || '';
+      const f = el.closest('.field'); if (!txt && f) { const l = f.querySelector('label'); if (l) txt = l.textContent; }
+      const td = el.closest('td'); if (!txt && td) { const tr = td.parentElement, i = [...tr.children].indexOf(td), th = td.closest('table').querySelectorAll('thead th')[i], nm = tr.querySelector('td'); txt = (th ? th.textContent : 'Valor') + (nm && nm !== td ? ' · ' + nm.textContent.slice(0, 40) : ''); }
+      if (!txt && el.dataset.munp != null) txt = (el.dataset.munf === '0' ? 'Nombre de la lista ' : 'Porcentaje de votos de la lista ') + (+el.dataset.munp + 1);
+      if (!txt) { const pv = el.previousElementSibling; if (pv && /^(LABEL|SPAN|B|SMALL)$/.test(pv.tagName)) txt = pv.textContent; }
+      if (!txt && el.tagName === 'SELECT' && el.options.length) txt = 'Seleccionar: ' + el.options[0].text;
+      if (!txt && el.type === 'file') txt = 'Seleccionar archivo'; if (!txt && el.type === 'range') txt = 'Control deslizante'; if (!txt && el.type === 'checkbox') txt = el.closest('label') ? '' : 'Opción';
+      if (txt) el.setAttribute('aria-label', txt.replace(/\s+/g, ' ').trim().slice(0, 100));
+    });
+    root.querySelectorAll('.tscroll:not([tabindex])').forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'region'); el.setAttribute('aria-label', (el.closest('.card') && el.closest('.card').querySelector('h3,h4') ? el.closest('.card').querySelector('h3,h4').textContent : 'Tabla').trim().slice(0, 80)); });
+    root.querySelectorAll('svg[role="img"]:not([aria-label])').forEach(el => { const c = el.closest('.card'), h = c && c.querySelector('h3,h4'); el.setAttribute('aria-label', h ? 'Gráfico: ' + h.textContent.trim().slice(0, 80) : 'Gráfico'); });
+  } catch (e) { }
+}
+let _al = 0; new MutationObserver(() => { if (_al) return; _al = setTimeout(() => { _al = 0; autoLabel(document.body); }, 30); }).observe(document.body, { childList: true, subtree: true });
+const NEEDS_PARTIES = ['panel', 'conv', 'lij', 'hist', 'geo'];
+function sinPartidos() { return NEEDS_PARTIES.includes(ui.tab) && !activeE().parties.length && !(ui.tab === 'panel' && !activeE().territories.length); }
+function noPartidosCard() { return `<div class="card"><h3>Esta elección no tiene partidos</h3><p class="muted">Agregue al menos un partido o candidatura para ver este análisis.</p><button class="btn pri" data-dsub="parties">Ir a Partidos</button></div>`; }
 function render() {
   renderNav(); renderTop();
-  $('#content').innerHTML = (S.licencia ? `<div class="printonly small" style="margin-bottom:8px">ELECTRA · Licenciado a: ${esc(S.licencia)}</div>` : '') + hintHtml(ui.tab) + RENDER[ui.tab]();
+  $('#content').innerHTML = (S.licencia ? `<div class="printonly small" style="margin-bottom:8px">ELECTRA · Licenciado a: ${esc(S.licencia)}</div>` : '') + hintHtml(ui.tab) + (sinPartidos() ? noPartidosCard() : RENDER[ui.tab]());
   window.scrollTo({ top: 0 });
 }
 function setTab(t) { ui.tab = t; if (t !== 'panel') stopSim(false); render(); }
@@ -67,7 +89,7 @@ function deepCopyElection(e, suffix) {
 
 /* ---------- Acciones por clic ---------- */
 const ACT = {
-  theme() { const d = document.documentElement, n = d.dataset.theme === 'dark' ? 'light' : 'dark'; d.dataset.theme = n; try { localStorage.setItem('sae_theme', n); } catch (e) { } },
+  theme() { const d = document.documentElement, n = d.dataset.theme === 'dark' ? 'light' : 'dark'; d.dataset.theme = n; try { localStorage.setItem('sae_theme', n); } catch (e) { } render(); },
   printPage() { window.print(); },
   simToggle() {
     if (ui.sim.on) { stopSim(false); updatePanelLive(); return; }
@@ -166,7 +188,7 @@ document.addEventListener('change', ev => {
   if (d.act === 'convDist') { ui.convDistrict = el.value; render(); return; }
   if (d.act === 'projToggle') { ui.projection = el.checked; updatePanelLive(); return; }
   if (el.id === 'csvFile' && el.files[0]) { const r = new FileReader(); r.onload = () => { $('#csvText').value = r.result; toast('Archivo cargado. Revise y pulse Importar.'); }; r.readAsText(el.files[0], 'utf-8'); return; }
-  if (el.id === 'jsonFile' && el.files[0]) { const r = new FileReader(); r.onload = () => { try { if (r.result.length > 50e6) throw 0; const s = JSON.parse(r.result, (k, v) => (k === '__proto__' || k === 'constructor' || k === 'prototype') ? undefined : v); if (!s || !Array.isArray(s.elections) || !s.elections.length || !s.elections.every(e => e && Array.isArray(e.parties) && Array.isArray(e.territories))) throw 0; if (!confirm('Se reemplazarán los datos actuales por el respaldo. ¿Continuar?')) return; S = s; S.log = S.log || []; normalizeState(); resetEphemeral(); save(); render(); toast('Respaldo restaurado.'); } catch (e) { toast('El archivo no es un respaldo válido.'); } }; r.readAsText(el.files[0]); return; }
+  if (el.id === 'jsonFile' && el.files[0]) { const r = new FileReader(); r.onload = () => { try { if (r.result.length > 50e6) throw 0; const s = JSON.parse(r.result, (k, v) => (k === '__proto__' || k === 'constructor' || k === 'prototype') ? undefined : v); const limpio = limpiarEstado(s); if (!limpio) throw 0; if (!confirm(`Se reemplazarán los datos actuales por el respaldo (${limpio.elections.length} elección(es)). ¿Continuar?`)) return; S = limpio; resetEphemeral(); save(); render(); toast('Respaldo restaurado.'); } catch (e) { toast('El archivo no es un respaldo válido.'); } }; r.readAsText(el.files[0]); return; }
 });
 document.addEventListener('input', ev => {
   const el = ev.target, d = el.dataset;
@@ -178,11 +200,35 @@ document.addEventListener('toggle', ev => { const h = ev.target && ev.target.dat
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeModal(); });
 
 const SAFE_COLOR = /^#[0-9a-fA-F]{3,8}$/;
+/* Sanea el estado completo (respaldos editados a mano, archivos dañados, versiones antiguas): fuerza tipos y rangos
+   sin alterar los datos válidos. Lo inválido se descarta o se reemplaza por valores seguros. */
+const OBJ = v => v && typeof v === 'object' && !Array.isArray(v);
+const STR = (v, n = 200) => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' && isFinite(v) ? String(v) : '');
+const NUM = (v, max = 1e12) => { v = typeof v === 'string' ? parseFloat(v) : v; return typeof v === 'number' && isFinite(v) ? Math.min(Math.max(v, 0), max) : 0; };
+const COORD = (v, lim) => { v = typeof v === 'string' ? parseFloat(v) : v; return typeof v === 'number' && isFinite(v) && Math.abs(v) <= lim ? v : 0; };
+const uniq = (id, seen) => { id = STR(id, 64).replace(/[^\w\-.:]/g, ''); if (!id || seen.has(id)) id = uid(); seen.add(id); return id; };
+const nvotes = (v, ids) => { const o = {}; if (OBJ(v)) Object.keys(v).forEach(k => { if (!ids || ids.has(k)) o[k] = NUM(v[k]); }); return o; };
+function limpiarEstado(s) {
+  if (!OBJ(s) || !Array.isArray(s.elections)) return null;
+  const els = [], seenE = new Set();
+  s.elections.slice(0, 200).forEach(e => {
+    if (!OBJ(e)) return;
+    const seenP = new Set(), parties = (Array.isArray(e.parties) ? e.parties : []).slice(0, 500).filter(OBJ).map((p, i) => ({ id: uniq(p.id, seenP), sigla: STR(p.sigla, 30) || 'P' + (i + 1), nombre: STR(p.nombre, 120) || STR(p.sigla, 30) || 'Partido ' + (i + 1), color: SAFE_COLOR.test(STR(p.color, 9)) ? p.color : PALETTE[i % PALETTE.length], bloque: STR(p.bloque, 60) || 'Otros' }));
+    const pid = new Set(parties.map(p => p.id)), seenT = new Set();
+    const terr = (Array.isArray(e.territories) ? e.territories : []).slice(0, 1000000).filter(OBJ).map(t => ({ id: uniq(t.id, seenT), codigo: STR(t.codigo, 40), nombre: STR(t.nombre, 200), nivel: STR(t.nivel, 40).trim(), padre: STR(t.padre, 40), pob: NUM(t.pob), icld: NUM(t.icld), censo: NUM(t.censo), votantes: NUM(t.votantes), blancos: NUM(t.blancos), nulos: NUM(t.nulos), nm: NUM(t.nm), mesasTot: NUM(t.mesasTot, 1e9), mesasInf: NUM(t.mesasInf, 1e9), escanos: Math.floor(NUM(t.escanos, 1e6)), cp: STR(t.cp, 40), ur: STR(t.ur, 40), reg: STR(t.reg, 40), lat: COORD(t.lat, 90), lon: COORD(t.lon, 180), votes: nvotes(t.votes, pid) }));
+    const dc = defaultCfg(), c = OBJ(e.cfg) ? e.cfg : {};
+    const cfg = { mode: ['unica', 'distritos'].includes(c.mode) ? c.mode : dc.mode, formula: Object.keys(X.FORMULAS).includes(c.formula) ? c.formula : dc.formula, seats: Math.floor(NUM(c.seats, 100000)), thrType: ['none', 'pct_valid', 'pct_quota'].includes(c.thrType) ? c.thrType : dc.thrType, thrValue: NUM(c.thrValue, 1000), blankValid: typeof c.blankValid === 'boolean' ? c.blankValid : dc.blankValid, idxBlank: typeof c.idxBlank === 'boolean' ? c.idxBlank : dc.idxBlank, circNivel: STR(c.circNivel, 40) };
+    const actas = (Array.isArray(e.actas) ? e.actas : []).slice(0, 1000000).filter(OBJ).map(a => ({ ts: NUM(a.ts, 1e14), terrId: STR(a.terrId, 64), terrNombre: STR(a.terrNombre, 200), mesa: STR(a.mesa, 60), votes: nvotes(a.votes), blancos: NUM(a.blancos), nulos: NUM(a.nulos), nm: NUM(a.nm), prev: STR(a.prev, 80), hash: STR(a.hash, 80) }));
+    const seals = (Array.isArray(e.seals) ? e.seals : []).slice(0, 10000).filter(OBJ).map(x => ({ ts: NUM(x.ts, 1e14), hash: STR(x.hash, 80) }));
+    els.push({ id: uniq(e.id, seenE), name: STR(e.name, 200) || 'Elección', date: STR(e.date, 10), tipo: TIPOS.includes(e.tipo) ? e.tipo : TIPOS[0], desc: STR(e.desc, 2000), cfg, parties, territories: terr, actas, seals });
+  });
+  if (!els.length) return null;
+  const log = (Array.isArray(s.log) ? s.log : []).slice(-1500).filter(OBJ).map(l => ({ ts: NUM(l.ts, 1e14), a: STR(l.a, 60), d: STR(l.d, 400) }));
+  return { v: 1, elections: els, activeId: els.some(e => e.id === s.activeId) ? s.activeId : els[0].id, log, licencia: STR(s.licencia, 120) };
+}
 function normalizeState() {
-  S.licencia = typeof S.licencia === 'string' ? S.licencia.slice(0, 120) : '';
-  S.elections.forEach(e => e.parties.forEach((p, i) => { if (!SAFE_COLOR.test(p.color || '')) p.color = '#64748b'; }));
-  S.elections.forEach(e => { e.cfg = Object.assign(defaultCfg(), e.cfg || {}); e.actas = e.actas || []; e.seals = e.seals || []; e.territories.forEach(t => { t.votes = t.votes || {}; t.nivel = t.nivel || ''; t.padre = t.padre || ''; t.pob = t.pob || 0; t.icld = t.icld || 0; }); });
-  if (!S.elections.find(e => e.id === S.activeId)) S.activeId = S.elections[0].id;
+  const limpio = limpiarEstado(S);
+  S = limpio || blankState();
 }
 /* Migración: la v1.0 guardaba elecciones de demostración en el navegador; desde la 1.1 se eliminan solas (no toca datos propios). */
 function purgeDemo(s) {

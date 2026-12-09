@@ -244,7 +244,7 @@ function importCsv(text, mode) {
     const ex = mode === 'merge' ? e.territories.find(x => terrKey(x) === terrKey(t)) : null;
     if (ex) { Object.keys(has).forEach(k => { ex[k] = t[k]; }); Object.assign(ex.votes, t.votes); if (!has.votantes) ex.votantes = rowStatus(e, ex).sum; upd++; } else { e.territories.push(t); added++; }
   });
-  e.parties = e.parties.filter(p => !(/^P\d$/.test(p.sigla) && e.territories.every(tt => !(+tt.votes[p.id] > 0)) && e.parties.length > 2));
+  { const sobran = e.parties.filter(p => /^P\d$/.test(p.sigla) && e.territories.every(tt => !(+tt.votes[p.id] > 0))); while (e.parties.length - sobran.length < 2 && sobran.length) sobran.pop(); e.parties = e.parties.filter(p => !sobran.includes(p)); }
   logEv('Importación', `${e.name} · ${added} filas nuevas, ${upd} actualizadas (${mode})`); save(); toast(`Importado: ${added} nuevas, ${upd} actualizadas.`); render();
 }
 function download(name, content, type = 'text/csv;charset=utf-8') {

@@ -36,6 +36,14 @@ function renderPue() {
 
 /* ---- PDF → filas (todo local; pdf.js embebido, sin red) ---- */
 function pdfInit() { return typeof pdfjsLib !== 'undefined' && typeof pdfjsWorker !== 'undefined'; } // el worker se ejecuta en el hilo principal (compatible con file:// y CSP estricta)
+function pdfError(err) {
+  const n = err && err.name || '', m = String(err && err.message || '');
+  if (n === 'PasswordException') return 'El PDF está protegido con contraseña. Quítela e inténtelo de nuevo.';
+  if (/zero bytes|empty/i.test(m)) return 'El archivo está vacío.';
+  if (/Invalid PDF|Missing PDF|InvalidPDF/i.test(m + n)) return 'El archivo no es un PDF válido o está dañado.';
+  if (/400 páginas/.test(m)) return m;
+  return 'No se pudo leer el PDF. Verifique que no esté dañado.';
+}
 async function pdfToRows(buf) {
   if (!pdfInit()) throw new Error('Lector de PDF no disponible en esta compilación.');
   const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, disableFontFace: true }).promise, out = [];
@@ -65,7 +73,7 @@ document.addEventListener('change', async ev => {
     if (f.size > 60e6) { toast('El PDF supera 60 MB.'); return; }
     if (msg) msg.textContent = 'Leyendo ' + f.name + '…';
     try { const rows = await pdfToRows(await f.arrayBuffer()); P.rows = rows; P.file = f.name; P.msg = rows.length ? `${f.name}: ${rows.length} filas` : 'No se encontró texto (¿PDF escaneado?).'; logEv('PDF', `Leído ${f.name} (${rows.length} filas)`); save(); }
-    catch (err) { P.rows = null; P.msg = 'Error: ' + (err && err.message ? err.message : 'PDF no legible'); }
+    catch (err) { P.rows = null; P.msg = pdfError(err); }
     $('#content').innerHTML = renderPue(); return;
   }
   if (el.dataset && el.dataset.pue === 'hdr') { ui.pue.hdr = el.checked; return; }
