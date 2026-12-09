@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1 — 2026-12-09
+- **Interfaz más limpia:** la ayuda de cada pantalla aparece abierta solo mientras no haya datos y luego se recoge en una sola línea; menú lateral sin textos de apoyo; botones superiores discretos; indicadores en cuadrícula de 4; subpestañas tipo selector.
+- **Instaladores de Windows con nombres distintos:** el instalador y la versión portable ya no se pisan entre sí.
+
 ## 1.3.0 — 2026-12-09
 - **Nueva imagen:** diseño más sobrio y aireado, barra lateral oscura, títulos en serif, tarjetas con más espacio y una franja tricolor discreta. Tema oscuro con acento dorado.
 - **Nuevo logo:** un hemiciclo de escaños con los colores de la bandera de Colombia. Reemplaza los íconos anteriores (aplicación web, PWA e instaladores de escritorio).
