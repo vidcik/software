@@ -21,6 +21,23 @@ const NAV = [
 const RENDER = { panel: renderPanel, data: renderData, col: renderCol, pue: renderPue, conv: renderConv, lij: renderLij, hist: renderHist, geo: renderGeo, audit: renderAudit, help: renderHelp };
 const TITLES = Object.fromEntries(NAV.flatMap(s => s[1]).map(t => [t[0], t[1]]));
 
+const TAB_HELP = {
+  panel: 'Resumen en vivo de la elección activa: curules, votos, índices y alertas. Si está vacío, siga los tres pasos de bienvenida. Active <b>Proyectar</b> para extrapolar con las mesas informadas.',
+  data: '<b>Aquí se cargan los datos.</b> Orden recomendado: 1) <i>Elección y reglas</i>, 2) <i>Partidos</i>, 3) <i>Territorios</i> (escribir o pegar desde Excel en <i>Importar/exportar</i>). Haga un respaldo JSON al terminar.',
+  col: 'Reglas legales de Colombia listas para usar: pulse <b>Aplicar</b> en la corporación que necesite. Abajo está el simulador municipal: escriba población, votos y porcentajes y vea cómo se reparten los concejales.',
+  pue: 'Suba un <b>PDF de resultados por mesa</b> (con texto, no escaneado), revise la vista previa y envíela al importador. Si sus datos traen <b>lat</b> y <b>lon</b>, los puestos aparecen en el mapa.',
+  conv: 'Laboratorio de reglas: cambie fórmula, umbral y número de curules y compare cuántas obtendría cada partido, <b>sin modificar sus datos</b> hasta que pulse Guardar.',
+  lij: 'Mide qué tan fragmentado y qué tan proporcional es el sistema: NEP (cuántos partidos pesan) y Gallagher (qué tanto se desvían los curules de los votos).',
+  hist: 'Compara dos elecciones del mismo tipo: cuánto voto cambió de partido (volatilidad) y cómo se distribuyen los clivajes centro-periferia y urbano-rural.',
+  geo: 'Mapa de cuadros: cada cuadro es un territorio. Elija qué colorear (partido, ganador, participación…). Abajo, qué tan nacional o regional es cada partido.',
+  audit: 'Revise antes de analizar: <b>errores</b> (rojo) son sumas que no cuadran; <b>advertencias</b> son valores atípicos para verificar. Aquí también se sellan los datos.',
+  help: 'Manual de uso. Abra la sección <b>1 · Empiece aquí</b> si es su primera vez.'
+};
+function hintHtml(tab) {
+  if (!TAB_HELP[tab] || tab === 'help') return '';
+  const closed = ui.hintsClosed && ui.hintsClosed[tab];
+  return `<details class="note mb noprint" data-hint="${tab}" ${closed ? '' : 'open'}><summary style="cursor:pointer"><b>¿Qué hago en esta pantalla?</b></summary><div style="margin-top:6px">${TAB_HELP[tab]} <button class="btn sm" data-tab="help">Abrir el manual</button></div></details>`;
+}
 function renderNav() {
   $('#side').innerHTML = `<div class="brand"><div class="logo">EL</div><div><b>ELECTRA</b><small>Inteligencia electoral · v${APP_VERSION}</small></div></div><div class="nav">
     ${NAV.map(([sec, items]) => `<div class="sec">${sec}</div>${items.map(([id, lab, au]) => `<button class="${ui.tab === id ? 'on' : ''}" data-tab="${id}"><svg viewBox="0 0 24 24">${ICONS[id]}</svg><span>${lab}${au ? ` <small class="muted">· ${au}</small>` : ''}</span></button>`).join('')}`).join('')}</div>
@@ -31,11 +48,11 @@ function renderTop() {
   $('#top').innerHTML = `<div class="ttl">${esc(TITLES[ui.tab])}</div>
     ${lv.length > 1 ? `<select id="nivelSel" title="Nivel de la jerarquía para el análisis"><option value="">Nivel: hojas (sin doble conteo)</option>${lv.map(l => opt(l, 'Nivel: ' + l, ui.nivel)).join('')}</select>` : ''}
     <select id="elecSel" title="Elección activa">${S.elections.map(e => opt(e.id, e.name + ' · ' + e.date, S.activeId)).join('')}</select>
-    <button class="btn" data-act="printPage" title="Imprimir o guardar como PDF">🖨 Imprimir / PDF</button><button class="btn" data-act="theme" title="Cambiar tema claro/oscuro">◐ Tema</button>`;
+    <button class="btn" data-tab="help" title="Manual de uso">❓ Ayuda</button><button class="btn" data-act="printPage" title="Imprimir o guardar como PDF">🖨 Imprimir / PDF</button><button class="btn" data-act="theme" title="Cambiar tema claro/oscuro">◐ Tema</button>`;
 }
 function render() {
   renderNav(); renderTop();
-  $('#content').innerHTML = (S.licencia ? `<div class="printonly small" style="margin-bottom:8px">ELECTRA · Licenciado a: ${esc(S.licencia)}</div>` : '') + RENDER[ui.tab]();
+  $('#content').innerHTML = (S.licencia ? `<div class="printonly small" style="margin-bottom:8px">ELECTRA · Licenciado a: ${esc(S.licencia)}</div>` : '') + hintHtml(ui.tab) + RENDER[ui.tab]();
   window.scrollTo({ top: 0 });
 }
 function setTab(t) { ui.tab = t; if (t !== 'panel') stopSim(false); render(); }
@@ -157,6 +174,7 @@ document.addEventListener('input', ev => {
   if (d.sim != null) { ui.sim.p = +el.value / 100; ui.sim.on = true; if (ui.sim.timer) { clearInterval(ui.sim.timer); ui.sim.timer = null; } updatePanelLive(); return; }
   if (d.swing) { ui.swing[d.swing] = +el.value; const lab = $(`[data-swv="${d.swing}"]`); if (lab) lab.textContent = fS(+el.value, 0) + '%'; const e = activeE(); $('#scTable').innerHTML = scenarioTable(e, convCfg(e), analyze(e, true, ui.conv || {})); return; }
 });
+document.addEventListener('toggle', ev => { const h = ev.target && ev.target.dataset && ev.target.dataset.hint; if (!h) return; ui.hintsClosed = ui.hintsClosed || {}; ui.hintsClosed[h] = !ev.target.open; }, true);
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeModal(); });
 
 const SAFE_COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -179,4 +197,6 @@ function purgeDemo(s) {
   try { const th = localStorage.getItem('sae_theme'); document.documentElement.dataset.theme = th || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) { document.documentElement.dataset.theme = 'light'; }
   S = purgeDemo(loadState()) || blankState(); normalizeState(); save();
   render();
+  // App instalable (PWA): solo cuando se sirve por http(s); desde un archivo local no aplica.
+  try { if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
 })();

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 — 2026-12-09
+- **Ayuda en cada pantalla:** recuadro "¿Qué hago en esta pantalla?" y botón **❓ Ayuda** siempre visible.
+- **Instalable:** ELECTRA se puede instalar como aplicación desde el navegador (PWA) y abre sin conexión.
+- **Aplicación de escritorio** (Windows, macOS y Linux) con ventana aislada: sin acceso a internet, sin ventanas nuevas y sin permisos del sistema. Los instaladores se adjuntan a cada release.
+
 ## 1.1.1 — 2026-12-09
 - Los datos de demostración que la versión 1.0 dejó guardados en el navegador se eliminan solos al abrir (los datos propios no se tocan).
 

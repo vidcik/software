@@ -1,0 +1,30 @@
+{
+  "name": "electra",
+  "productName": "ELECTRA",
+  "version": "1.2.0",
+  "description": "ELECTRA · Inteligencia electoral (aplicación de escritorio)",
+  "main": "main.js",
+  "author": "ELECTRA",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "co.electra.app",
+    "productName": "ELECTRA",
+    "asar": true,
+    "files": ["main.js", "app/**"],
+    "directories": { "output": "dist" },
+    "artifactName": "ELECTRA-${version}-${os}-${arch}.${ext}",
+    "win": { "target": ["nsis", "portable"] },
+    "mac": { "target": ["dmg"], "category": "public.app-category.productivity" },
+    "linux": { "target": ["AppImage"], "category": "Office" }
+  }
+}
+

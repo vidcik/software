@@ -1,0 +1,65 @@
+name: Apps de escritorio
+
+# Compila ELECTRA como programa instalable para Windows, macOS y Linux y lo adjunta a la release de la versión.
+on:
+  push:
+    branches: [vdcan, prueba-apps]
+    paths: ['desktop/**', 'VERSION', 'index.html', '.github/workflows/apps.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  compilar:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Preparar (copiar la interfaz y fijar la versión)
+        run: |
+          mkdir -p app
+          cp ../index.html app/index.html
+          node -e "const fs=require('fs');const p=require('./package.json');p.version=fs.readFileSync('../VERSION','utf8').trim();fs.writeFileSync('package.json',JSON.stringify(p,null,2))"
+      - run: npm install --no-audit --no-fund
+      - run: npx electron-builder --publish never
+      - name: Quedarse con los instaladores
+        run: |
+          mkdir -p ../instaladores
+          cp dist/*.exe dist/*.dmg dist/*.AppImage ../instaladores/ 2>/dev/null || true
+          ls -la ../instaladores
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador-${{ matrix.os }}
+          path: instaladores/*
+          if-no-files-found: error
+
+  adjuntar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/vdcan'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: instaladores
+          merge-multiple: true
+      - name: Adjuntar a la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(cat VERSION)
+          for i in 1 2 3 4 5 6; do gh release view "v$V" >/dev/null 2>&1 && break; sleep 20; done
+          gh release upload "v$V" instaladores/* --clobber

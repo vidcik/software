@@ -1,11 +1,12 @@
 name: Publicar versiones
 
-# Crea una "Release" en GitHub por cada archivo docs/releases/vX.Y.Z.md que aún no tenga una.
+# Crea (o rehace) una "Release" en GitHub por cada archivo docs/releases/vX.Y.Z.md.
 # Para sacar una versión nueva: sube VERSION, agrega docs/releases/vX.Y.Z.md (primera línea = título) y haz push.
+# El commit de cada versión es el que se titula "ELECTRA X.Y.Z ..." en el historial.
 on:
   push:
     branches: [vdcan]
-    paths: ['docs/releases/**']
+    paths: ['docs/releases/**', 'VERSION']
   workflow_dispatch:
 
 permissions:
@@ -16,25 +17,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - name: Armar el paquete
         run: ./package.sh
-      - name: Crear releases pendientes
+      - name: Crear o rehacer las releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           LAST=$(cat VERSION)
           for f in docs/releases/v*.md; do
             tag=$(basename "$f" .md)
-            if gh release view "$tag" >/dev/null 2>&1; then echo "$tag ya existe"; continue; fi
+            target=$(git log -1 --format=%H --grep="^ELECTRA ${tag#v}")
+            [ -z "$target" ] && target="${{ github.sha }}"
+            if gh release view "$tag" >/dev/null 2>&1; then
+              actual=$(gh api "repos/${{ github.repository }}/git/ref/tags/$tag" --jq .object.sha 2>/dev/null || true)
+              if [ "$actual" = "$target" ]; then echo "$tag al día"; continue; fi
+              gh release delete "$tag" --cleanup-tag --yes
+            fi
             title=$(head -n1 "$f"); tail -n +2 "$f" > /tmp/notes.md
             if [ "$tag" = "v$LAST" ]; then
-              gh release create "$tag" --target "${{ github.sha }}" --title "$title" --notes-file /tmp/notes.md dist/ELECTRA-v$LAST.zip dist/ELECTRA-v$LAST.zip.sha256
-            elif [ "$tag" = "v1.0.0" ]; then
-              gh release create "$tag" --target 6b6ab43e869aa3a0520c8757fa043dbd40a7b8a8 --title "$title" --notes-file /tmp/notes.md
+              gh release create "$tag" --target "$target" --title "$title" --notes-file /tmp/notes.md "dist/ELECTRA-v$LAST.zip" "dist/ELECTRA-v$LAST.zip.sha256"
             else
-              gh release create "$tag" --target "${{ github.sha }}" --title "$title" --notes-file /tmp/notes.md
+              gh release create "$tag" --target "$target" --title "$title" --notes-file /tmp/notes.md
             fi
           done

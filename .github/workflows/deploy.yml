@@ -29,10 +29,16 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
+      - name: Preparar el sitio
+        run: |
+          mkdir _site
+          cp index.html manifest.webmanifest sw.js icon-192.png icon-512.png _site/
+          cp -r ejemplos _site/ejemplos
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment
