@@ -264,3 +264,10 @@ details.note:hover{border-color:color-mix(in srgb,var(--accent) 35%,var(--line))
 .tile{border-radius:10px}
 .alert{background:var(--panel)}
 ::selection{background:color-mix(in srgb,var(--gold) 35%,transparent)}
+
+.geomap{width:100%;max-width:560px;height:auto;display:block;margin:0 auto}
+.geomap .gfill path{stroke:var(--panel);stroke-width:.35;stroke-linejoin:round}
+.geomap .gfill path:hover{stroke:var(--text);stroke-width:1.2}
+.geomap .gdep path{fill:none;stroke:var(--text);stroke-opacity:.5;stroke-width:.9;pointer-events:none;stroke-linejoin:round}
+.geomap .gbox{fill:none;stroke:var(--muted);stroke-dasharray:3 3;stroke-width:1}
+.geomap .gtxt{fill:var(--muted);font-size:11px;font-family:var(--font)}

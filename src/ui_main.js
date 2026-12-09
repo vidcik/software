@@ -145,7 +145,7 @@ const ACT = {
 };
 
 document.addEventListener('click', ev => {
-  const t = ev.target.closest('[data-tab],[data-dsub],[data-act],[data-mb],[data-clv],[data-geom],[data-asub]'); if (!t) return;
+  const t = ev.target.closest('[data-tab],[data-dsub],[data-act],[data-mb],[data-clv],[data-geom],[data-geov],[data-asub]'); if (!t) return;
   if (t.matches('select,input')) return;
   const d = t.dataset;
   if (d.mb != null) { const b = modalBtns[+d.mb]; if (!b) return; const r = b.fn ? b.fn() : undefined; if (r !== false) closeModal(); return; }
@@ -153,6 +153,7 @@ document.addEventListener('click', ev => {
   if (d.asub) { ui.auditTab = d.asub; $('#content').innerHTML = renderAudit(); return; }
   if (d.dsub) { ev.preventDefault(); ui.dsub = d.dsub; if (ui.tab !== 'data') { ui.tab = 'data'; render(); } else $('#content').innerHTML = renderData(); return; }
   if (d.clv) { ui.clivaje = d.clv; render(); return; }
+  if (d.geov) { ui.geoView = d.geov; render(); return; }
   if (d.geom) { ui.geoMode = d.geom; render(); return; }
   if (d.act && ACT[d.act]) ACT[d.act](t, ev);
 });

@@ -2,7 +2,7 @@
    NÚCLEO DE LA INTERFAZ: estado, persistencia, vistas derivadas, gráficos
    ===================================================================== */
 const X = Engine;
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.4.0';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,7 +35,7 @@ const ui = {
   tab: 'panel', dsub: 'elec', page: 0, filter: '', projection: false, nivel: '',
   sim: { on: false, p: 0, timer: null }, conv: null,
   swing: {}, convDistrict: '', histTipo: '', histA: '', histB: '', clivaje: 'cp', clivElec: '',
-  geoElec: '', geoMode: 'party', geoParty: '', auditTab: 'quality', colLevel: '',
+  geoElec: '', geoMode: 'party', geoView: 'mapa', geoParty: '', auditTab: 'quality', colLevel: '',
   mun: { pob: 4500, validos: 500, blancoPct: 4, mOverride: '', parties: [['Lista A', 38], ['Lista B', 27], ['Lista C', 18], ['Lista D', 9], ['Lista E', 5], ['Lista F', 3]] }
 };
 

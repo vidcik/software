@@ -50,6 +50,7 @@ function renderHelp() {
   ${sec('faq', '7 · Preguntas frecuentes', `<p><b>¿Se pierden mis datos?</b> Se guardan en este navegador. Si borra los datos del sitio o cambia de computador, restaure el respaldo JSON.</p>
     <p><b>¿Envía información a internet?</b> No. Funciona sin conexión y no tiene recursos externos.</p>
     <p><b>Importé y salió doble.</b> Use “Reemplazar” en vez de “Agregar” al importar, o revise que no mezcló mesas y puestos.</p>
+    <p><b>¿Cómo veo el mapa de Colombia?</b> En <i>Geografía electoral</i> elija <i>Mapa de Colombia</i>. Funciona cuando la columna <code>codigo</code> trae el <b>código DANE</b> (2 dígitos por departamento, 5 por municipio; ejemplo <code>05001</code> = Medellín). Si Excel le quitó el cero inicial (<code>5001</code>), ELECTRA lo completa. Si los códigos no son DANE, verá el cartograma de cuadros.</p>
     <p><b>El mapa no muestra puestos.</b> Faltan las columnas <code>lat</code> y <code>lon</code>.</p>
     <p><b>¿Sustituye el escrutinio oficial?</b> No. Es una herramienta de análisis.</p>`)}
   <div class="mt">${renderMetodo()}</div>`;
