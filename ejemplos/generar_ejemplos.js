@@ -18,6 +18,15 @@ fs.writeFileSync(path.join(out, 'puestos_simulados.csv'), csv([['codigo', 'nombr
 const E = require('../src/engine.js'), cod = Object.keys(E.CURULES_CAMARA).sort();
 fs.writeFileSync(path.join(out, 'camara_departamentos_simulada.csv'), csv([['codigo', 'nombre', 'nivel', 'escanos', 'blancos', 'nulos', 'no_marcados'].concat(PARTIES)].concat(cod.map(c => { const M = E.CURULES_CAMARA[c], base = 40000 * M * (0.7 + rnd() * .8), v = W.map(w => Math.round(base * w * (0.5 + rnd()))); return [c, 'Departamento ' + c, 'departamento', M, Math.round(base * .03), Math.round(base * .02), Math.round(base * .01)].concat(v); }))));
 
+/* --- Municipios simulados (códigos y nombres DANE reales, votos ficticios con patrón regional) --- */
+const MP = JSON.parse(fs.readFileSync(path.join(__dirname, '../vendor/geo_mpio.json'), 'utf8')).f;
+fs.writeFileSync(path.join(out, 'municipios_simulados.csv'), csv([['codigo', 'nombre', 'nivel', 'blancos', 'nulos', 'no_marcados', 'censo'].concat(PARTIES)].concat(MP.map(m => {
+  const dp = +m.c.slice(0, 2), tilt = W.map((w, i) => w * (0.45 + 1.1 * Math.abs(Math.sin(dp * (i + 2.3) + (m.c.slice(2) / 997) * (i % 2 ? 1 : .35)))));
+  const tw = tilt.reduce((a, b) => a + b, 0), val = Math.round(800 + rnd() * rnd() * 90000), v = tilt.map(x => Math.round(val * 0.93 * x / tw * (0.9 + rnd() * .2)));
+  const bl = Math.round(val * .03), nu = Math.round(val * .03), nm = Math.round(val * .01), cen = Math.round((val + bl + nu + nm) * (1.55 + rnd() * .3));
+  return [m.c, m.n, 'municipio', bl, nu, nm, cen].concat(v);
+}))));
+
 /* --- PDFs (texto real, no imagen), con encabezado repetido y pie de página --- */
 (async () => {
   let chromium; try { ({ chromium } = require('playwright')); } catch (e) { console.log('Sin playwright: solo CSV generados.'); return; }

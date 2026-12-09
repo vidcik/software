@@ -14,5 +14,8 @@ const EJ = path.resolve(__dirname, '../ejemplos'), OUT = path.resolve(__dirname,
   await p.click('[data-tab="data"]'); await p.evaluate(() => document.querySelector('[data-dsub="io"]').click());
   await p.evaluate(t => { document.querySelector('#csvText').value = t; document.querySelector('#impMode').value = 'replace'; }, fs.readFileSync(path.join(EJ, 'puestos_simulados.csv'), 'utf8'));
   await p.click('[data-act="importCsv"]'); await p.waitForTimeout(400); await shot('pue', 'puestos');
+  await p.click('[data-tab="data"]'); await p.evaluate(() => document.querySelector('[data-dsub="io"]').click());
+  await p.evaluate(t => { document.querySelector('#csvText').value = t; document.querySelector('#impMode').value = 'replace'; }, fs.readFileSync(path.join(EJ, 'municipios_simulados.csv'), 'utf8'));
+  await p.click('[data-act="importCsv"]'); await p.waitForTimeout(900); const vp = p.viewportSize(); await p.setViewportSize({ width: vp.width, height: 1500 }); await shot('geo', 'mapa'); await p.setViewportSize(vp);
   await b.close();
 })();
