@@ -216,8 +216,9 @@ const FIELD_ALIAS = {
   censo: ['censo', 'potencial', 'habilitados', 'censo electoral', 'votantes habilitados', 'potencial electoral'], votantes: ['votantes', 'sufragantes', 'total votantes', 'votos totales', 'total'],
   blancos: ['blancos', 'voto en blanco', 'votos en blanco', 'blanco'], nulos: ['nulos', 'votos nulos', 'nulo'], nm: ['no marcados', 'nm', 'no marcado', 'tarjetones no marcados', 'no marc'],
   mesasTot: ['mesas', 'mesas tot', 'mesas totales', 'mesastot', 'total mesas'], mesasInf: ['mesas inf', 'mesas informadas', 'mesasinf', 'informadas'],
-  escanos: ['escanos', 'curules', 'm', 'magnitud', 'escanos m'], cp: ['centro periferia', 'cp'], ur: ['urbano rural', 'ur'], reg: ['region', 'regiones']
+  escanos: ['escanos', 'curules', 'm', 'magnitud', 'escanos m'], lat: ['lat', 'latitud', 'latitude'], lon: ['lon', 'lng', 'long', 'longitud', 'longitude'], cp: ['centro periferia', 'cp'], ur: ['urbano rural', 'ur'], reg: ['region', 'regiones']
 };
+function parseCoord(v) { const n = parseFloat(String(v).trim().replace(',', '.')); return isFinite(n) ? n : 0; }
 function importCsv(text, mode) {
   const rows = parseCSV(text); if (rows.length < 2) { toast('No se encontraron filas de datos.'); return; }
   const e = activeE(), head = rows[0].map(h => X.normName(h)), map = [];
@@ -229,7 +230,7 @@ function importCsv(text, mode) {
       map.push({ c, p: p.id });
     }
   });
-  const incoming = rows.slice(1).map(r => { const t = newTerritory({ nombre: '', votes: {}, _has: {} }); map.forEach(m => { const v = r[m.c] == null ? '' : r[m.c].trim(); if (m.p) { t.votes[m.p] = parseNum(v); } else if (TEXT_FIELDS.includes(m.f)) { t[m.f] = v; t._has[m.f] = 1; } else { t[m.f] = parseNum(v); t._has[m.f] = 1; } }); return t; }).filter(t => t.nombre || t.codigo);
+  const incoming = rows.slice(1).map(r => { const t = newTerritory({ nombre: '', votes: {}, _has: {} }); map.forEach(m => { const v = r[m.c] == null ? '' : r[m.c].trim(); if (m.p) { t.votes[m.p] = parseNum(v); } else if (m.f === 'lat' || m.f === 'lon') { t[m.f] = parseCoord(v); t._has[m.f] = 1; } else if (TEXT_FIELDS.includes(m.f)) { t[m.f] = v; t._has[m.f] = 1; } else { t[m.f] = parseNum(v); t._has[m.f] = 1; } }); return t; }).filter(t => t.nombre || t.codigo);
   if (mode === 'replace') e.territories = [];
   let added = 0, upd = 0;
   incoming.forEach(t => {
@@ -246,13 +247,14 @@ function importCsv(text, mode) {
 function download(name, content, type = 'text/csv;charset=utf-8') {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
-function toCSV(rows, sep) { return '﻿' + rows.map(r => r.map(c => { c = c == null ? '' : String(c); return /["\n\r]/.test(c) || c.includes(sep) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(sep)).join('\r\n'); }
+function csvSafe(c) { return /^[=+\-@\t\r]/.test(c) && !/^-?[\d.,]+$/.test(c) ? "'" + c : c; }
+function toCSV(rows, sep) { return '﻿' + rows.map(r => r.map(c => { c = c == null ? '' : csvSafe(String(c)); return /["\n\r]/.test(c) || c.includes(sep) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(sep)).join('\r\n'); }
 const slug = s => X.normName(s).replace(/ /g, '_') || 'datos';
-function fixedHead() { return ['codigo', 'nombre', 'nivel', 'codigo_padre', 'poblacion', 'censo', 'votantes', 'blancos', 'nulos', 'no_marcados', 'mesas_tot', 'mesas_inf', 'escanos', 'centro_periferia', 'urbano_rural', 'region']; }
+function fixedHead() { return ['codigo', 'nombre', 'nivel', 'codigo_padre', 'poblacion', 'censo', 'votantes', 'blancos', 'nulos', 'no_marcados', 'mesas_tot', 'mesas_inf', 'escanos', 'centro_periferia', 'urbano_rural', 'region', 'lat', 'lon']; }
 function exportTerr() {
   const e = activeE(), sep = $('#csvSep') ? $('#csvSep').value : ';';
   const rows = [fixedHead().concat(e.parties.map(p => p.sigla))];
-  e.territories.forEach(t => rows.push([t.codigo, t.nombre, t.nivel, t.padre, t.pob, t.censo, t.votantes, t.blancos, t.nulos, t.nm, t.mesasTot, t.mesasInf, t.escanos, t.cp, t.ur, t.reg].concat(e.parties.map(p => t.votes[p.id] || 0))));
+  e.territories.forEach(t => rows.push([t.codigo, t.nombre, t.nivel, t.padre, t.pob, t.censo, t.votantes, t.blancos, t.nulos, t.nm, t.mesasTot, t.mesasInf, t.escanos, t.cp, t.ur, t.reg, t.lat || '', t.lon || ''].concat(e.parties.map(p => t.votes[p.id] || 0))));
   download(`resultados_${slug(e.name)}.csv`, toCSV(rows, sep));
 }
 function exportParty() {

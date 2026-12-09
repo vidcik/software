@@ -1,22 +1,40 @@
-# ELECTRA V2.0 — Inteligencia electoral
+# ELECTRA · Inteligencia electoral  `v1.0.0`
 
-Prototipo web estático, en español, con identidad visual oscura tipo centro de operaciones.
+Software de análisis electoral en tiempo real y comparativa historiográfica, con el marco normativo colombiano. Funciona **100 % en el navegador**: un solo archivo `index.html`, sin servidor, sin cuentas y sin enviar datos a internet.
 
-## Módulos
-- Resumen ejecutivo con indicadores y distribución de votos.
-- Geografía electoral con Leaflet y OpenStreetMap; los puntos se alimentan de coordenadas lat/lon.
-- Resultados agregados por organización política.
-- Indicadores: NEP electoral y simulación D'Hondt.
-- Gestión de registros manuales, importación/exportación CSV y persistencia en `localStorage`.
+## Qué hace
+| Módulo | Contenido |
+|---|---|
+| **Panel** | Resultados en vivo, hemiciclo, proyección por mesas informadas, simulación de noche electoral |
+| **Datos y actas** | Carga manual, pegado desde Excel/CSV, respaldo JSON, actas con cadena de hash |
+| **Colombia · marco legal** | Preajustes (Senado, Cámara, Asamblea, Concejo, JAL, Presidente, Alcaldía), curules de Cámara por departamento, simulador municipal, categorías Ley 617 y concejales Ley 136 |
+| **Puestos y PDF** | Lector de PDF de resultados por mesa (local) y mapa de puestos por coordenadas |
+| **Conversión de votos** (Nohlen) | D'Hondt, Sainte-Laguë, Hare, Droop, regla art. 263, umbrales, magnitud, escenarios |
+| **Sistema de partidos** (Lijphart) | NEP, Gallagher, HHI, Loosemore-Hanby, Rae |
+| **Historiografía** (Rokkan) | Volatilidad de Pedersen, clivajes, congelamiento |
+| **Geografía electoral** | Mapa de departamentos, nacionalización de partidos |
+| **Auditoría** | Consistencia, Benford, dígitos, sellos SHA-256, bitácora |
 
-## Ejecutar localmente
-Abre `index.html` en un navegador moderno. Para evitar restricciones del navegador, también puedes ejecutar `python -m http.server 8000` en esta carpeta y visitar `http://localhost:8000`.
+## Uso
+1. Descargue el repositorio (o el `.zip`) y abra `index.html` en un navegador moderno (Chrome, Edge, Firefox).
+2. Cargue datos: *Datos y actas → Importar/Exportar* (plantilla CSV incluida) o suba un PDF en *Puestos y PDF*.
+3. Los datos se guardan solo en ese navegador (`localStorage`). Haga respaldos JSON con regularidad.
 
-## Publicar en GitHub Pages
-El workflow de `.github/workflows/deploy.yml` publica el contenido de la rama `vdcan` mediante GitHub Actions.
+Columnas del CSV: `codigo, nombre, nivel, codigo_padre, poblacion, censo, votantes, blancos, nulos, no_marcados, mesas_tot, mesas_inf, escanos, lat, lon` + una columna por partido.
 
-## Consideraciones
-- Los datos iniciales son ficticios y solo sirven para probar la interfaz.
-- El mapa necesita conexión a internet para cargar los mosaicos de OpenStreetMap y Leaflet desde CDN.
-- Los registros se guardan localmente en el navegador; no existe backend ni sincronización entre usuarios.
-- La asignación D'Hondt es una simulación simplificada. No sustituye el escrutinio ni las reglas oficiales de una elección.
+## Desarrollo
+```bash
+./build.sh            # regenera index.html desde src/ (+ vendor/pdf.js)
+node test_engine.js   # pruebas del motor electoral
+```
+`src/engine.js` es el motor puro (sin DOM); `src/ui_*.js` son las pestañas. La publicación en GitHub Pages es automática desde la rama `vdcan` (`.github/workflows/deploy.yml`).
+
+## Seguridad
+Ver [`SECURITY.md`](SECURITY.md): CSP estricta, sin recursos externos, validación de importaciones y protección contra inyección de fórmulas en CSV. Se irá reforzando en cada versión.
+
+## Fuentes normativas y avisos
+- Constitución, art. 263 (umbral y cifra repartidora) · Ley 617 de 2000 · Ley 136 de 1994 · [Decreto 0719 de 2025](https://www.ambitojuridico.com/sites/default/files/2025-07/D-719-2025.pdf) (curules de Cámara).
+- **Pendiente de confirmar:** voto en blanco como válido para umbral y cuociente; tabla de concejales (posibles cambios de Ley 1031/2006 y 1551/2012). No modela personería jurídica ni curules especiales.
+- Los datos de demostración son **sintéticos**; no representan resultados reales.
+- Herramienta de análisis: no sustituye el escrutinio oficial.
+- Componente de terceros: pdf.js (Apache-2.0), ver `vendor/PDFJS-LICENSE.txt`.

@@ -290,7 +290,10 @@ const Engine = (() => {
   ];
   const categoriaPob = pob => { const c = CATEGORIAS.find(x => pob >= x.min && pob <= x.max); return c ? c.id : '6'; };
 
-  return { sum, clamp, FORMULAS, divisorAlloc, quotaAlloc, quotaColAlloc, allocate, aggregate, allocateElection, leafRows, rollupTo, hierarchy,
+  /* Curules de la Cámara por circunscripción territorial (código DANE) — Decreto 0719 de 2025, art. 2.3.1.3.1 (total 161).
+     No incluye circunscripciones especiales (afro 2, indígena 1), internacional (1) ni transitorias de paz (16). */
+  const CURULES_CAMARA = { '91': 2, '05': 17, '81': 2, '08': 7, '88': 2, '11': 18, '13': 6, '15': 6, '17': 5, '18': 2, '85': 2, '19': 4, '20': 4, '23': 5, '25': 7, '27': 2, '94': 2, '95': 2, '41': 4, '44': 2, '47': 5, '50': 3, '52': 5, '54': 5, '86': 2, '63': 3, '66': 4, '68': 7, '70': 3, '73': 6, '76': 13, '97': 2, '99': 2 };
+  return { CURULES_CAMARA, sum, clamp, FORMULAS, divisorAlloc, quotaAlloc, quotaColAlloc, allocate, aggregate, allocateElection, leafRows, rollupTo, hierarchy,
            nepOf, systemIndices, concentration, meanSd, seatProductNs, pedersen, pearson, gini, median, robustZ, benford, lastDigit, sha256, normName,
            CONCEJALES, concejales, CATEGORIAS, categoriaPob };
 })();

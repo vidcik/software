@@ -37,3 +37,4 @@ let ix=E.systemIndices([40,30,20,10],[45,30,15,10]); assert(Math.abs(ix.gallaghe
 assert(Math.abs(E.concentration([50,50]).hhi-5000)<1e-9);
 for (const s of ['', 'abc', 'ñandú ✓'.repeat(40)]) assert.strictEqual(E.sha256(s), crypto.createHash('sha256').update(s).digest('hex'));
 console.log('OK');
+{ const t = require("./src/engine.js").CURULES_CAMARA, n = Object.values(t).reduce((a, b) => a + b, 0); if (n !== 161 || Object.keys(t).length !== 33) throw new Error('Curules Cámara: ' + n); console.log('curules Cámara 161 OK'); }

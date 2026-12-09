@@ -4,6 +4,7 @@
 const ICONS = {
   panel: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
   data: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
+  pue: '<path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><path d="M9 9h6M9 12h4"/>',
   col: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
   conv: '<path d="M4 7h13l-3-3M20 17H7l3 3"/>',
   lij: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
@@ -13,15 +14,15 @@ const ICONS = {
   help: '<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2V5z"/><path d="M8 7h7"/>'
 };
 const NAV = [
-  ['Operación', [['panel', 'Panel de control'], ['data', 'Datos y actas'], ['col', 'Colombia · marco legal']]],
+  ['Operación', [['panel', 'Panel de control'], ['data', 'Datos y actas'], ['col', 'Colombia · marco legal'], ['pue', 'Puestos y PDF']]],
   ['Análisis', [['conv', 'Conversión de votos', 'Nohlen'], ['lij', 'Sistema de partidos', 'Lijphart'], ['hist', 'Historiografía', 'Rokkan'], ['geo', 'Geografía electoral']]],
   ['Control', [['audit', 'Auditoría e integridad'], ['help', 'Metodología']]]
 ];
-const RENDER = { panel: renderPanel, data: renderData, col: renderCol, conv: renderConv, lij: renderLij, hist: renderHist, geo: renderGeo, audit: renderAudit, help: renderHelp };
+const RENDER = { panel: renderPanel, data: renderData, col: renderCol, pue: renderPue, conv: renderConv, lij: renderLij, hist: renderHist, geo: renderGeo, audit: renderAudit, help: renderHelp };
 const TITLES = Object.fromEntries(NAV.flatMap(s => s[1]).map(t => [t[0], t[1]]));
 
 function renderNav() {
-  $('#side').innerHTML = `<div class="brand"><div class="logo">SE</div><div><b>Análisis Electoral</b><small>Versión 1 · Nohlen · Lijphart · Rokkan</small></div></div><div class="nav">
+  $('#side').innerHTML = `<div class="brand"><div class="logo">EL</div><div><b>ELECTRA</b><small>Inteligencia electoral · v${APP_VERSION}</small></div></div><div class="nav">
     ${NAV.map(([sec, items]) => `<div class="sec">${sec}</div>${items.map(([id, lab, au]) => `<button class="${ui.tab === id ? 'on' : ''}" data-tab="${id}"><svg viewBox="0 0 24 24">${ICONS[id]}</svg><span>${lab}${au ? ` <small class="muted">· ${au}</small>` : ''}</span></button>`).join('')}`).join('')}</div>
     <div class="foot">Los datos se procesan y guardan solo en este navegador.<br><span id="savedAt"></span></div>`;
 }
@@ -92,6 +93,12 @@ const ACT = {
     e.tipo = p.tipo; Object.assign(e.cfg, p.cfg); if (p.cfg.mode === 'unica') e.cfg.mode = 'unica';
     logEv('Reglas', `Preajuste legal "${p.label}" aplicado a ${e.name}`); save(); resetEphemeral(); render(); toast('Preajuste aplicado: ' + p.label);
   },
+  pdfToImport() { pdfToImportRun(); },
+  applyCurules() {
+    const e = activeE(); let n = 0;
+    e.territories.forEach(t => { const v = X.CURULES_CAMARA[t.codigo]; if (v && (!t.nivel || t.nivel === 'departamento')) { t.escanos = v; n++; } });
+    logEv('Reglas', `Curules Decreto 0719/2025 asignadas a ${n} departamentos en ${e.name}`); save(); toast(n ? `Curules asignadas a ${n} departamentos.` : 'Ningún territorio coincide con códigos DANE de departamento.'); render();
+  },
   setConcejales() {
     const e = activeE(); let n = 0;
     e.territories.forEach(t => { if ((!t.nivel || t.nivel === 'municipio') && +t.pob > 0) { t.escanos = X.concejales(+t.pob); n++; } });
@@ -142,7 +149,7 @@ document.addEventListener('change', ev => {
   if (d.act === 'convDist') { ui.convDistrict = el.value; render(); return; }
   if (d.act === 'projToggle') { ui.projection = el.checked; updatePanelLive(); return; }
   if (el.id === 'csvFile' && el.files[0]) { const r = new FileReader(); r.onload = () => { $('#csvText').value = r.result; toast('Archivo cargado. Revise y pulse Importar.'); }; r.readAsText(el.files[0], 'utf-8'); return; }
-  if (el.id === 'jsonFile' && el.files[0]) { const r = new FileReader(); r.onload = () => { try { const s = JSON.parse(r.result); if (!s.elections || !s.elections.length) throw 0; if (!confirm('Se reemplazarán los datos actuales por el respaldo. ¿Continuar?')) return; S = s; S.log = S.log || []; normalizeState(); resetEphemeral(); save(); render(); toast('Respaldo restaurado.'); } catch (e) { toast('El archivo no es un respaldo válido.'); } }; r.readAsText(el.files[0]); return; }
+  if (el.id === 'jsonFile' && el.files[0]) { const r = new FileReader(); r.onload = () => { try { if (r.result.length > 50e6) throw 0; const s = JSON.parse(r.result, (k, v) => (k === '__proto__' || k === 'constructor' || k === 'prototype') ? undefined : v); if (!s || !Array.isArray(s.elections) || !s.elections.length || !s.elections.every(e => e && Array.isArray(e.parties) && Array.isArray(e.territories))) throw 0; if (!confirm('Se reemplazarán los datos actuales por el respaldo. ¿Continuar?')) return; S = s; S.log = S.log || []; normalizeState(); resetEphemeral(); save(); render(); toast('Respaldo restaurado.'); } catch (e) { toast('El archivo no es un respaldo válido.'); } }; r.readAsText(el.files[0]); return; }
 });
 document.addEventListener('input', ev => {
   const el = ev.target, d = el.dataset;
@@ -152,7 +159,9 @@ document.addEventListener('input', ev => {
 });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeModal(); });
 
+const SAFE_COLOR = /^#[0-9a-fA-F]{3,8}$/;
 function normalizeState() {
+  S.elections.forEach(e => e.parties.forEach((p, i) => { if (!SAFE_COLOR.test(p.color || '')) p.color = '#64748b'; }));
   S.elections.forEach(e => { e.cfg = Object.assign(defaultCfg(), e.cfg || {}); e.actas = e.actas || []; e.seals = e.seals || []; e.territories.forEach(t => { t.votes = t.votes || {}; t.nivel = t.nivel || ''; t.padre = t.padre || ''; t.pob = t.pob || 0; t.icld = t.icld || 0; }); });
   if (!S.elections.find(e => e.id === S.activeId)) S.activeId = S.elections[0].id;
 }

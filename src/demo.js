@@ -74,7 +74,7 @@ const Demo = (() => {
         const t = {
           id: uid(), codigo: code, nombre: name, nivel: 'departamento', padre: '', pob: 0, icld: 0,
           censo, blancos: Math.round(votantes0 * bla), nulos: Math.round(votantes0 * nul), nm: Math.round(votantes0 * nm),
-          mesasTot: Math.max(2, Math.round(censo / 350)), mesasInf: 0, escanos: 2 + Math.floor(censoK / 365), cp, ur, reg, votes
+          mesasTot: Math.max(2, Math.round(censo / 350)), mesasInf: 0, escanos: Engine.CURULES_CAMARA[d[0]] || 2, cp, ur, reg, votes
         };
         t.mesasInf = t.mesasTot;
         t.votantes = Object.values(votes).reduce((a, b) => a + b, 0) + t.blancos + t.nulos + t.nm;

@@ -2,6 +2,7 @@
    NÚCLEO DE LA INTERFAZ: estado, persistencia, vistas derivadas, gráficos
    ===================================================================== */
 const X = Engine;
+const APP_VERSION = '1.0.0';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -38,7 +39,7 @@ const ui = {
 };
 
 function defaultCfg() { return { mode: 'unica', formula: 'dhondt', seats: 10, thrType: 'pct_valid', thrValue: 3, blankValid: true, idxBlank: false, circNivel: '' }; }
-function newTerritory(o = {}) { return Object.assign({ id: uid(), codigo: '', nombre: 'Nuevo territorio', nivel: '', padre: '', pob: 0, icld: 0, censo: 0, votantes: 0, blancos: 0, nulos: 0, nm: 0, mesasTot: 0, mesasInf: 0, escanos: 0, cp: '', ur: '', reg: '', votes: {} }, o); }
+function newTerritory(o = {}) { return Object.assign({ id: uid(), codigo: '', nombre: 'Nuevo territorio', nivel: '', padre: '', pob: 0, icld: 0, censo: 0, votantes: 0, blancos: 0, nulos: 0, nm: 0, mesasTot: 0, mesasInf: 0, escanos: 0, cp: '', ur: '', reg: '', lat: 0, lon: 0, votes: {} }, o); }
 function newParty(i, o = {}) { return Object.assign({ id: uid(), sigla: 'P' + (i + 1), nombre: 'Partido ' + (i + 1), color: PALETTE[i % PALETTE.length], bloque: 'Otros' }, o); }
 function newElection(name, date, tipo) {
   const ps = [newParty(0), newParty(1), newParty(2)];
@@ -80,7 +81,7 @@ function viewOf(e, live = true) {      // todas las filas (todos los niveles)
       id: t.id, codigo: t.codigo, nombre: t.nombre, nivel: (t.nivel || '').trim(), padre: t.padre || '', pob: +t.pob || 0, icld: +t.icld || 0,
       censo: proj ? (+t.censo || 0) : (+t.censo || 0) * frac, censoFull: +t.censo || 0,
       votantes: sc(t.votantes), blancos: sc(t.blancos), nulos: sc(t.nulos), nm: sc(t.nm), mesasTot: tot, mesasInf: inf,
-      escanos: +t.escanos || 0, cp: t.cp, ur: t.ur, reg: t.reg, votes, frac, raw: t
+      escanos: +t.escanos || 0, lat: +t.lat || 0, lon: +t.lon || 0, cp: t.cp, ur: t.ur, reg: t.reg, votes, frac, raw: t
     };
   });
 }
