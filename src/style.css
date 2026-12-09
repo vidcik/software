@@ -142,3 +142,5 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
   body{background:#fff;color:#000}.card,.kpi{box-shadow:none;break-inside:avoid}
   .tscroll{overflow:visible;max-height:none}
 }
+
+.printonly{display:none}@media print{.printonly{display:block}}

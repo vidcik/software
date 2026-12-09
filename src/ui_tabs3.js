@@ -99,7 +99,7 @@ function clivajeSection(els, labels) {
 const GEO_MODES = [['party', 'Voto por partido'], ['winner', 'Primera fuerza'], ['turnout', 'Participación'], ['abst', 'Abstención'], ['nep', 'NEP territorial'], ['margin', 'Margen de victoria'], ['vol', 'Volatilidad vs. elección previa']];
 function renderGeo() {
   const all = S.elections.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')); if (!all.find(e => e.id === ui.geoElec)) ui.geoElec = S.activeId;
-  const e = all.find(x => x.id === ui.geoElec), view = displayRows(viewOf(e, false)), mode = ui.geoMode;
+  const e = all.find(x => x.id === ui.geoElec), view0 = displayRows(viewOf(e, false)), mode = ui.geoMode, capped = view0.length > 600, view = capped ? view0.slice().sort((a, b) => b.votantes - a.votantes).slice(0, 600) : view0;
   const sigs = e.parties.map(sigKey); if (!sigs.includes(ui.geoParty)) ui.geoParty = sigs[0] || '';
   const place = placeTiles(view), prevE = electionsSorted(e.tipo).filter(x => (x.date || '') < (e.date || '')).pop();
   const prevMap = {}; if (prevE) displayRows(viewOf(prevE, false)).forEach(t => { prevMap[terrKey(t)] = t; });
@@ -122,8 +122,8 @@ function renderGeo() {
   const fmtV = v => (mode === 'nep' ? fD(v, 2) : fD(v, 1) + (mode === 'vol' || mode === 'margin' ? ' pp' : '%'));
   const scale = i => (i.val == null ? null : mx > mn ? (i.val - mn) / (mx - mn) : 0.5);
   const tileStyle = i => { const s = scale(i); return s == null ? 'background:var(--panel2);color:var(--muted)' : mode === 'winner' ? shadeStyle(i.color, 0.35 + 0.65 * clamp((i.val - 20) / 60, 0, 1)) : shadeStyle(i.color, 0.08 + 0.92 * s); };
-  const grid = place.cells.map(c => { const i = info.find(x => x.key === c.t.id); return `<div class="tile" style="grid-column:${c.x + 1};grid-row:${c.y + 1};${tileStyle(i)}" title="${esc(i.t.nombre)}${i.val != null ? ' · ' + esc(fmtV(i.val)) : ''}${mode === 'winner' && i.win ? ' · ' + esc(i.win.sigla) : ''}">${esc(c.abbr)}<small>${i.val == null ? '—' : mode === 'winner' ? esc(i.win ? i.win.sigla : '—') : fD(i.val, mode === 'nep' ? 1 : 0)}</small></div>`; }).join('');
-  const ranked = info.filter(i => i.val != null).sort((a, b) => b.val - a.val);
+  const infoBy = new Map(info.map(i => [i.key, i])); const grid = place.cells.map(c => { const i = infoBy.get(c.t.id); return `<div class="tile" style="grid-column:${c.x + 1};grid-row:${c.y + 1};${tileStyle(i)}" title="${esc(i.t.nombre)}${i.val != null ? ' · ' + esc(fmtV(i.val)) : ''}${mode === 'winner' && i.win ? ' · ' + esc(i.win.sigla) : ''}">${esc(c.abbr)}<small>${i.val == null ? '—' : mode === 'winner' ? esc(i.win ? i.win.sigla : '—') : fD(i.val, mode === 'nep' ? 1 : 0)}</small></div>`; }).join('');
+  const ranked = info.filter(i => i.val != null).sort((a, b) => b.val - a.val).slice(0, 500);
   const leaves = X.leafRows(viewOf(e, false));
   const pns = e.parties.map(p => { const xs = leaves.map(t => { const tot = sum(e.parties.map(q => t.votes[q.id] || 0)); return tot > 0 ? (t.votes[p.id] || 0) / tot : null; }).filter(v => v != null); const g = X.gini(xs); return { p, pns: g == null ? null : 1 - g, mean: xs.length ? sum(xs) / xs.length * 100 : 0 }; }).sort((a, b) => (b.pns || 0) - (a.pns || 0));
   const firstColor = info.find(i => i.val != null);
@@ -131,6 +131,7 @@ function renderGeo() {
   return `<div class="card mb"><div class="hd"><div><h3>Geografía electoral</h3><div class="sub">Cartograma de teselas (cada cuadro = un territorio, tamaño uniforme para no sobrerrepresentar territorios extensos). ${place.mapped ? '' : 'Los territorios no coinciden con departamentos de Colombia: se muestra una cuadrícula ordenada alfabéticamente.'}${ui.nivel ? ' Nivel: ' + esc(ui.nivel) + '.' : ''}</div></div>
     <div class="row noprint"><select data-geo="elec">${all.map(x => opt(x.id, x.name, ui.geoElec)).join('')}</select>${mode === 'party' ? `<select data-geo="party">${e.parties.map(p => opt(sigKey(p), p.sigla + ' · ' + p.nombre, ui.geoParty)).join('')}</select>` : ''}</div></div>
     <div class="pill-row mb noprint">${GEO_MODES.map(m => `<button class="pill ${m[0] === mode ? 'on' : ''}" data-geom="${m[0]}">${m[1]}</button>`).join('')}</div>
+    ${capped ? `<div class="note warn mb">Hay ${fN(view0.length)} territorios: se muestran los 600 con más votantes. Use el selector <b>Nivel</b> (arriba) para ver el mapa agregado por departamento.</div>` : ''}
     ${mode === 'vol' && !prevE ? '<div class="note warn mb">No hay una elección anterior del mismo tipo para comparar.</div>' : ''}
     <div class="grid g21"><div><div class="tilemap" style="grid-template-columns:repeat(${place.cols},minmax(0,1fr));max-width:760px">${grid}</div>${place.rest.length ? `<div class="small muted mt">Sin ubicación en el cartograma: ${place.rest.slice(0, 40).map(t => esc(t.nombre)).join(', ')}${place.rest.length > 40 ? '…' : ''}</div>` : ''}${legend}</div>
     <div><h4 style="margin-bottom:6px">Ranking</h4><div class="tscroll" style="max-height:420px"><table><thead><tr><th class="l">Territorio</th><th>${esc((GEO_MODES.find(m => m[0] === mode) || [])[1] || '')}</th></tr></thead><tbody>${ranked.map(i => `<tr><td class="l">${mode === 'winner' && i.win ? partyDot(i.win) + ' ' : ''}${esc(i.t.nombre)}</td><td><b>${mode === 'winner' ? esc(i.win.sigla) + ' ' : ''}${fmtV(i.val)}</b></td></tr>`).join('')}</tbody></table></div></div></div></div>
@@ -220,7 +221,7 @@ function auditChain(e) {
 }
 
 /* ---------------------------- METODOLOGÍA ---------------------------- */
-function renderHelp() {
+function renderMetodo() {
   return `<div class="grid g2 doc"><div class="card"><h3>Cómo usar esta versión</h3><ol><li><b>Colombia → Preajustes legales:</b> aplique la regla de la corporación (Senado, Cámara, Asamblea, Concejo, JAL, uninominales).</li><li><b>Datos → Partidos:</b> cargue siglas, colores y bloque ideológico.</li><li><b>Datos → Territorios:</b> escriba los resultados o pegue desde Excel en <i>Importar / exportar</i>. Use <i>Nivel</i> y <i>Cód. padre</i> para la jerarquía departamento → municipio → puesto → mesa.</li><li>Para “tiempo real”: <i>Registrar acta</i>, o <i>mesas informadas</i> con la opción <b>Proyectar</b> del Panel.</li><li>Cree una elección por cada evento histórico (mismo tipo) para activar la Historiografía.</li><li>Revise la <b>Auditoría</b> antes de publicar cualquier cifra y <b>selle</b> los datos.</li></ol>
     <p>Todo se calcula en su navegador y se guarda localmente; no se envía información a ningún servidor.</p></div>
     <div class="card"><h3>Marco conceptual</h3><ul><li><b>Nohlen — ingeniería institucional:</b> fórmulas D'Hondt, Sainte-Laguë (puro y modificado), Hare y Droop con resto mayor, cuociente colombiano, mayoría simple; umbrales sobre votos válidos o sobre el cuociente; magnitud de circunscripción.</li><li><b>Lijphart — gobernabilidad y representatividad:</b> NEP, Gallagher, Loosemore–Hanby, Rae, HHI, Molinar, concentración, tamaño de la coalición mínima por escaños.</li><li><b>Rokkan — fracturas y tiempo:</b> volatilidad de Pedersen (total, entre bloques, entrada/salida), correlación territorial (congelamiento), clivajes Centro–Periferia / Urbano–Rural / Región, nacionalización partidaria.</li></ul></div>

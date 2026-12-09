@@ -1,0 +1,40 @@
+name: Publicar versiones
+
+# Crea una "Release" en GitHub por cada archivo docs/releases/vX.Y.Z.md que aún no tenga una.
+# Para sacar una versión nueva: sube VERSION, agrega docs/releases/vX.Y.Z.md (primera línea = título) y haz push.
+on:
+  push:
+    branches: [vdcan]
+    paths: ['docs/releases/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Armar el paquete
+        run: ./package.sh
+      - name: Crear releases pendientes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LAST=$(cat VERSION)
+          for f in docs/releases/v*.md; do
+            tag=$(basename "$f" .md)
+            if gh release view "$tag" >/dev/null 2>&1; then echo "$tag ya existe"; continue; fi
+            title=$(head -n1 "$f"); tail -n +2 "$f" > /tmp/notes.md
+            if [ "$tag" = "v$LAST" ]; then
+              gh release create "$tag" --target "${{ github.sha }}" --title "$title" --notes-file /tmp/notes.md dist/ELECTRA-v$LAST.zip dist/ELECTRA-v$LAST.zip.sha256
+            elif [ "$tag" = "v1.0.0" ]; then
+              gh release create "$tag" --target 6b6ab43e869aa3a0520c8757fa043dbd40a7b8a8 --title "$title" --notes-file /tmp/notes.md
+            else
+              gh release create "$tag" --target "${{ github.sha }}" --title "$title" --notes-file /tmp/notes.md
+            fi
+          done

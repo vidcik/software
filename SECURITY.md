@@ -11,5 +11,8 @@ ELECTRA es una aplicación **100 % local**: un único archivo HTML, sin servidor
 - **Integridad de datos:** sellos SHA-256, cadena de actas encadenada por hash y bitácora de cambios.
 - **Recuperación:** el programa arranca aunque el almacenamiento del navegador esté dañado.
 
+## Pruebas
+`tests/seguridad.test.js` intenta romper la app con datos hostiles (inyección de HTML/SVG/JS, JSON con `__proto__`, CSV con fórmulas, almacenamiento corrupto, 30 000 filas) y comprueba que la CSP bloquea red, `eval` y scripts externos.
+
 ## Evolución
 La seguridad se revisa en cada versión y se irá reforzando; los cambios quedan registrados en [`CHANGELOG.md`](CHANGELOG.md).

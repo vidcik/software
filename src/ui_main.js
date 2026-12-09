@@ -16,7 +16,7 @@ const ICONS = {
 const NAV = [
   ['Operación', [['panel', 'Panel de control'], ['data', 'Datos y actas'], ['col', 'Colombia · marco legal'], ['pue', 'Puestos y PDF']]],
   ['Análisis', [['conv', 'Conversión de votos', 'Nohlen'], ['lij', 'Sistema de partidos', 'Lijphart'], ['hist', 'Historiografía', 'Rokkan'], ['geo', 'Geografía electoral']]],
-  ['Control', [['audit', 'Auditoría e integridad'], ['help', 'Metodología']]]
+  ['Control', [['audit', 'Auditoría e integridad'], ['help', 'Manual y metodología']]]
 ];
 const RENDER = { panel: renderPanel, data: renderData, col: renderCol, pue: renderPue, conv: renderConv, lij: renderLij, hist: renderHist, geo: renderGeo, audit: renderAudit, help: renderHelp };
 const TITLES = Object.fromEntries(NAV.flatMap(s => s[1]).map(t => [t[0], t[1]]));
@@ -24,7 +24,7 @@ const TITLES = Object.fromEntries(NAV.flatMap(s => s[1]).map(t => [t[0], t[1]]))
 function renderNav() {
   $('#side').innerHTML = `<div class="brand"><div class="logo">EL</div><div><b>ELECTRA</b><small>Inteligencia electoral · v${APP_VERSION}</small></div></div><div class="nav">
     ${NAV.map(([sec, items]) => `<div class="sec">${sec}</div>${items.map(([id, lab, au]) => `<button class="${ui.tab === id ? 'on' : ''}" data-tab="${id}"><svg viewBox="0 0 24 24">${ICONS[id]}</svg><span>${lab}${au ? ` <small class="muted">· ${au}</small>` : ''}</span></button>`).join('')}`).join('')}</div>
-    <div class="foot">Los datos se procesan y guardan solo en este navegador.<br><span id="savedAt"></span></div>`;
+    <div class="foot">${S.licencia ? `Licenciado a: <b>${esc(S.licencia)}</b><br>` : ''}Los datos se procesan y guardan solo en este navegador.<br><span id="savedAt"></span></div>`;
 }
 function renderTop() {
   const lv = levelsOf(activeE());
@@ -35,7 +35,7 @@ function renderTop() {
 }
 function render() {
   renderNav(); renderTop();
-  $('#content').innerHTML = RENDER[ui.tab]();
+  $('#content').innerHTML = (S.licencia ? `<div class="printonly small" style="margin-bottom:8px">ELECTRA · Licenciado a: ${esc(S.licencia)}</div>` : '') + RENDER[ui.tab]();
   window.scrollTo({ top: 0 });
 }
 function setTab(t) { ui.tab = t; if (t !== 'panel') stopSim(false); render(); }
@@ -79,7 +79,6 @@ const ACT = {
   expTerr() { exportTerr(); }, expParty() { exportParty(); },
   expTemplate() { const e = activeE(), sep = $('#csvSep').value; download('plantilla_resultados.csv', toCSV([fixedHead().concat(e.parties.map(p => p.sigla)), ['05001', 'Medellín', 'municipio', '05', 2500000, 1800000, 900000, 20000, 15000, 2000, 5000, 5000, 0, 'Centro', 'Urbano', 'Andina'].concat(e.parties.map(() => 0))], sep)); },
   expJson() { download(`respaldo_analisis_electoral_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(S, null, 1), 'application/json'); },
-  loadDemo() { if (!confirm('Se reemplazarán TODOS los datos actuales por los datos de demostración. ¿Continuar?')) return; S = demoState(); resetEphemeral(); save(); render(); toast('Datos de demostración cargados.'); },
   wipe() { if (!confirm('Se borrarán TODAS las elecciones y datos de este navegador. ¿Continuar?')) return; const e = newElection('Elección 1'); S = { v: 1, elections: [e], activeId: e.id, log: [{ ts: Date.now(), a: 'Sistema', d: 'Datos borrados' }] }; resetEphemeral(); save(); ui.tab = 'data'; ui.dsub = 'elec'; render(); },
   convReset() { ui.conv = null; render(); },
   convSave() { const e = activeE(); Object.assign(e.cfg, ui.conv); ui.conv = null; logEv('Reglas', 'Reglas actualizadas en ' + e.name); save(); render(); toast('Reglas guardadas en la elección.'); },
@@ -136,6 +135,7 @@ document.addEventListener('change', ev => {
   const el = ev.target, d = el.dataset;
   if (el.id === 'elecSel') { S.activeId = el.value; resetEphemeral(); save(); render(); return; }
   if (el.id === 'nivelSel') { ui.nivel = el.value; render(); return; }
+  if (el.id === 'licTitular') { S.licencia = el.value.trim().slice(0, 120); logEv('Licencia', 'Titular actualizado'); save(); renderNav(); return; }
   if (d.tid) return onGridChange(el);
   if (d.ef) { const e = activeE(); e[d.ef] = el.value; if (d.ef === 'tipo' && el.value !== TIPOS[0]) { e.cfg.formula = 'plural'; e.cfg.seats = 1; e.cfg.thrType = 'none'; e.cfg.mode = 'unica'; toast('Se ajustaron las reglas a mayoría simple (puede cambiarlas).'); } logEv('Elección', `${d.ef} → ${el.value}`); save(); renderTop(); if (d.ef === 'tipo') $('#dataBody').innerHTML = dataBody(); return; }
   if (d.cfg) { const e = activeE(), k = d.cfg; e.cfg[k] = el.type === 'checkbox' ? el.checked : ['seats', 'thrValue'].includes(k) ? Math.max(0, +el.value || 0) : el.value; logEv('Reglas', `${e.name} · ${k} → ${e.cfg[k]}`); save(); $('#dataBody').innerHTML = dataBody(); return; }
@@ -161,12 +161,13 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeModal
 
 const SAFE_COLOR = /^#[0-9a-fA-F]{3,8}$/;
 function normalizeState() {
+  S.licencia = typeof S.licencia === 'string' ? S.licencia.slice(0, 120) : '';
   S.elections.forEach(e => e.parties.forEach((p, i) => { if (!SAFE_COLOR.test(p.color || '')) p.color = '#64748b'; }));
   S.elections.forEach(e => { e.cfg = Object.assign(defaultCfg(), e.cfg || {}); e.actas = e.actas || []; e.seals = e.seals || []; e.territories.forEach(t => { t.votes = t.votes || {}; t.nivel = t.nivel || ''; t.padre = t.padre || ''; t.pob = t.pob || 0; t.icld = t.icld || 0; }); });
   if (!S.elections.find(e => e.id === S.activeId)) S.activeId = S.elections[0].id;
 }
 (function boot() {
   try { const th = localStorage.getItem('sae_theme'); document.documentElement.dataset.theme = th || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) { document.documentElement.dataset.theme = 'light'; }
-  S = loadState() || demoState(); normalizeState(); save();
+  S = loadState() || blankState(); normalizeState(); save();
   render();
 })();

@@ -5,6 +5,7 @@
 /* ---------------------------- PANEL ---------------------------- */
 function renderPanel() {
   const e = activeE();
+  if (!e.territories.length) return welcomeCard(e);
   return `<div class="card mb"><div class="hd"><div><h3 style="font-size:18px">${esc(e.name)}</h3>
       <div class="row" style="margin-top:6px"><span class="chip acc">${esc(e.tipo)}</span><span class="chip">${esc(e.date)}</span>
       <span class="chip">${e.territories.length} territorios</span><span class="chip">${e.parties.length} partidos/candidaturas</span>
@@ -163,7 +164,8 @@ function dIO() {
     <button class="btn" data-act="expParty">⬇ Resumen por partido con escaños (CSV)</button><button class="btn" data-act="expTemplate">⬇ Plantilla de importación (CSV)</button>
     <button class="btn" data-act="expJson">⬇ Respaldo completo (JSON)</button>
     <label class="btn" style="justify-content:center">⬆ Restaurar respaldo JSON<input type="file" id="jsonFile" accept=".json" style="display:none"></label></div>
-    <hr><div class="row"><button class="btn sm" data-act="loadDemo">Recargar datos de demostración</button><button class="btn sm danger" data-act="wipe">Borrar todo y empezar en blanco</button></div></div></div>`;
+    <hr><div class="field"><label>Licenciado a (aparece en pantalla e informes impresos)</label><input type="text" id="licTitular" maxlength="120" placeholder="Nombre de la organización o persona" value="${esc(S.licencia || '')}"></div>
+    <hr><div class="row"><button class="btn sm danger" data-act="wipe">Borrar todo y empezar en blanco</button></div></div></div>`;
 }
 
 function dActas() {
@@ -242,6 +244,7 @@ function importCsv(text, mode) {
     const ex = mode === 'merge' ? e.territories.find(x => terrKey(x) === terrKey(t)) : null;
     if (ex) { Object.keys(has).forEach(k => { ex[k] = t[k]; }); Object.assign(ex.votes, t.votes); if (!has.votantes) ex.votantes = rowStatus(e, ex).sum; upd++; } else { e.territories.push(t); added++; }
   });
+  e.parties = e.parties.filter(p => !(/^P\d$/.test(p.sigla) && e.territories.every(tt => !(+tt.votes[p.id] > 0)) && e.parties.length > 2));
   logEv('Importación', `${e.name} · ${added} filas nuevas, ${upd} actualizadas (${mode})`); save(); toast(`Importado: ${added} nuevas, ${upd} actualizadas.`); render();
 }
 function download(name, content, type = 'text/csv;charset=utf-8') {
@@ -263,4 +266,16 @@ function exportParty() {
   e.parties.forEach((p, i) => rows.push([p.sigla, p.nombre, p.bloque, A.agg.votes[i], (A.idx.pv[i] * 100).toFixed(4), A.alloc.seats[i], ((A.idx.ps[i] || 0) * 100).toFixed(4)]));
   rows.push([]); rows.push(['NEP votos', A.idx.nv.toFixed(4)]); rows.push(['NEP escaños', A.idx.ns.toFixed(4)]); rows.push(['Gallagher', A.idx.gallagher == null ? '' : A.idx.gallagher.toFixed(4)]); rows.push(['HHI votos', A.idx.hhi.toFixed(1)]);
   download(`resumen_${slug(e.name)}.csv`, toCSV(rows, sep));
+}
+
+function welcomeCard(e) {
+  const steps = [
+    ['1', 'Defina las reglas', 'Elija el tipo de elección y su fórmula. En <b>Colombia · marco legal</b> hay preajustes (Senado, Cámara, Concejo…) que configuran todo con un clic.', 'col', 'Ir a marco legal'],
+    ['2', 'Cargue los resultados', 'Pegue una tabla de Excel/CSV, suba un PDF de mesas o escriba los datos a mano en <b>Datos y actas</b>.', 'data', 'Ir a Datos'],
+    ['3', 'Analice', 'El Panel muestra curules, NEP, Gallagher, volatilidad y alertas de auditoría en cuanto haya datos.', 'conv', 'Ver conversión de votos'],
+  ];
+  return `<div class="card mb" style="padding:26px"><h2 style="margin:0 0 6px">Bienvenido a ELECTRA</h2>
+    <p class="muted" style="max-width:760px;margin:0 0 18px">Todavía no hay resultados en <b>${esc(e.name)}</b>. Siga estos tres pasos; en cualquier momento abra el <b>Manual</b> para ver el paso a paso detallado. Sus datos se quedan en este equipo.</p>
+    <div class="grid g3">${steps.map(s => `<div class="note"><div style="font-size:26px;font-weight:700;color:var(--accent)">${s[0]}</div><b>${s[1]}</b><p class="small" style="margin:6px 0 10px">${s[2]}</p><button class="btn sm pri" data-tab="${s[3]}">${s[4]}</button></div>`).join('')}</div>
+    <div class="row mt"><button class="btn" data-tab="help">📖 Abrir el manual</button><button class="btn" data-dsub="io">⬆ Importar un CSV</button><button class="btn" data-tab="pue">Leer un PDF de mesas</button></div></div>`;
 }

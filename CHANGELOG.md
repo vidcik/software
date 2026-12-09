@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 — 2026-12-09
+- **Sin datos de demostración:** ELECTRA arranca en blanco con una guía de primeros pasos.
+- **Manual integrado** (pestaña "Manual y metodología"): inicio rápido, formato del CSV, lectura de PDF, marco legal, indicadores, auditoría y preguntas frecuentes.
+- **Archivos de ejemplo simulados** en `ejemplos/` (PDF y CSV de mesas, puestos con coordenadas, departamentos).
+- **Lector de PDF más robusto:** ignora títulos, pies de página y encabezados repetidos.
+- **Rendimiento:** mapa y tablas hasta 25 veces más rápidos con decenas de miles de filas (Gini en O(n log n), formateo en caché, tablas acotadas).
+- **Pruebas de seguridad** automatizadas (inyección de código, JSON/CSV hostiles, almacenamiento corrupto, CSP, archivos grandes).
+- **Licencia:** campo "Licenciado a" visible en pantalla e informes impresos; plantilla de licencia en `docs/`; script `package.sh` para generar el .zip con huella SHA-256.
+
 ## 1.0.0 — 2026-12-08
 Primera versión estable de ELECTRA (reemplaza el prototipo anterior).
 - Conversión de votos (Nohlen): D'Hondt, Sainte-Laguë, Hare, Droop, regla colombiana por magnitud (art. 263), umbrales, magnitud, escenarios.

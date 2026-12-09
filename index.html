@@ -149,6 +149,8 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
   .tscroll{overflow:visible;max-height:none}
 }
 
+.printonly{display:none}@media print{.printonly{display:block}}
+
 </style></head><body>
 <div class="app"><aside class="side" id="side"></aside><main class="main"><div class="top" id="top"></div><div class="content" id="content"></div></main></div>
 <script>
@@ -368,8 +370,8 @@ const Engine = (() => {
   function gini(xs) {
     const n = xs.length; if (!n) return null;
     const m = sum(xs) / n; if (m <= 0) return null;
-    let s = 0; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) s += Math.abs(xs[i] - xs[j]);
-    return s / (2 * n * n * m);
+    const a = xs.slice().sort((x, y) => x - y); let w = 0; for (let i = 0; i < n; i++) w += (i + 1) * a[i];
+    return Math.max(0, 2 * w / (n * n * m) - (n + 1) / n);
   }
   const median = a => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   function robustZ(xs) {
@@ -454,112 +456,10 @@ const Engine = (() => {
 if (typeof module !== 'undefined') module.exports = Engine;
 
 /* =====================================================================
-   DATOS DE DEMOSTRACIÓN  — 100 % SINTÉTICOS (partidos y votos ficticios)
-   Sirven para explorar el software. NO son resultados oficiales.
-   ===================================================================== */
-const Demo = (() => {
-  function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  const gauss = r => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
-
-  // código DANE, nombre, región, centro/periferia, urbano/rural, censo aprox. (miles, ilustrativo)
-  const DEPTS = [
-    ['05', 'Antioquia', 'Andina', 'Centro', 'Urbano', 5000], ['08', 'Atlántico', 'Caribe', 'Centro', 'Urbano', 1900],
-    ['11', 'Bogotá D.C.', 'Andina', 'Centro', 'Urbano', 5800], ['13', 'Bolívar', 'Caribe', 'Periferia', 'Urbano', 1600],
-    ['15', 'Boyacá', 'Andina', 'Centro', 'Rural', 950], ['17', 'Caldas', 'Andina', 'Centro', 'Urbano', 780],
-    ['18', 'Caquetá', 'Amazonía', 'Periferia', 'Rural', 330], ['19', 'Cauca', 'Pacífica', 'Periferia', 'Rural', 1000],
-    ['20', 'Cesar', 'Caribe', 'Periferia', 'Rural', 850], ['23', 'Córdoba', 'Caribe', 'Periferia', 'Rural', 1300],
-    ['25', 'Cundinamarca', 'Andina', 'Centro', 'Urbano', 2100], ['27', 'Chocó', 'Pacífica', 'Periferia', 'Rural', 340],
-    ['41', 'Huila', 'Andina', 'Centro', 'Rural', 880], ['44', 'La Guajira', 'Caribe', 'Periferia', 'Rural', 600],
-    ['47', 'Magdalena', 'Caribe', 'Periferia', 'Rural', 960], ['50', 'Meta', 'Orinoquía', 'Periferia', 'Urbano', 800],
-    ['52', 'Nariño', 'Pacífica', 'Periferia', 'Rural', 1300], ['54', 'Norte de Santander', 'Andina', 'Periferia', 'Urbano', 1100],
-    ['63', 'Quindío', 'Andina', 'Centro', 'Urbano', 460], ['66', 'Risaralda', 'Andina', 'Centro', 'Urbano', 700],
-    ['68', 'Santander', 'Andina', 'Centro', 'Urbano', 1700], ['70', 'Sucre', 'Caribe', 'Periferia', 'Rural', 650],
-    ['73', 'Tolima', 'Andina', 'Centro', 'Rural', 1100], ['76', 'Valle del Cauca', 'Pacífica', 'Centro', 'Urbano', 3600],
-    ['81', 'Arauca', 'Orinoquía', 'Periferia', 'Rural', 200], ['85', 'Casanare', 'Orinoquía', 'Periferia', 'Rural', 290],
-    ['86', 'Putumayo', 'Amazonía', 'Periferia', 'Rural', 260], ['88', 'San Andrés y Providencia', 'Insular', 'Periferia', 'Urbano', 55],
-    ['91', 'Amazonas', 'Amazonía', 'Periferia', 'Rural', 55], ['94', 'Guainía', 'Amazonía', 'Periferia', 'Rural', 28],
-    ['95', 'Guaviare', 'Amazonía', 'Periferia', 'Rural', 80], ['97', 'Vaupés', 'Amazonía', 'Periferia', 'Rural', 25],
-    ['99', 'Vichada', 'Orinoquía', 'Periferia', 'Rural', 70]
-  ];
-
-  // sigla, nombre, color, bloque, logit base por elección [2018, 2022, 2026] (null = no compite)
-  const PARTIES = [
-    ['FSO', 'Frente Social', '#e05a6d', 'Izquierda', [0.0, 0.5, 0.65]],
-    ['PAC', 'Pacto Ciudadano', '#f0a04b', 'Izquierda', [0.2, 0.35, 0.15]],
-    ['REN', 'Movimiento Renovación', '#2fa89a', 'Centro', [0.5, 0.3, 0.45]],
-    ['COR', 'Coalición Regional', '#9cc77f', 'Centro', [0.35, 0.3, 0.1]],
-    ['UNR', 'Unión Republicana', '#4f86c6', 'Derecha', [0.7, 0.45, 0.35]],
-    ['TRA', 'Partido Tradición', '#8b6bc4', 'Derecha', [0.6, 0.5, 0.55]],
-    ['IND', 'Independientes', '#8d99ae', 'Otros', [-0.6, -0.3, -0.1]],
-    ['ALM', 'Alianza Municipal', '#e9c46a', 'Otros', [0.1, -0.1, null]],
-    ['NVO', 'Nuevo Horizonte', '#22b8cf', 'Centro', [null, null, 0.2]]
-  ];
-  const ELECS = [
-    { name: 'Cámara (demo) 2018', date: '2018-03-11', turn: 0.0, grow: 0.92 },
-    { name: 'Cámara (demo) 2022', date: '2022-03-13', turn: 0.04, grow: 1.0 },
-    { name: 'Cámara (demo) 2026', date: '2026-03-08', turn: 0.03, grow: 1.06 }
-  ];
-  const urbEff = { FSO: .35, PAC: .1, REN: .3, COR: -.3, UNR: .1, TRA: -.05, IND: .1, ALM: -.1, NVO: .25 };
-  const regEff = {
-    Caribe: { PAC: .5, COR: .3, TRA: .2 }, Pacífica: { FSO: .25, REN: -.1 }, Andina: { UNR: .3, TRA: .2, REN: .2 },
-    Orinoquía: { UNR: .3, TRA: .4 }, Amazonía: { IND: .4, COR: .3 }, Insular: { COR: .8 }
-  };
-  const turnReg = { Andina: .52, Caribe: .43, Pacífica: .40, Orinoquía: .46, Amazonía: .38, Insular: .35 };
-
-  function build(uid) {
-    const rnd = mulberry32(20260308);
-    const persist = {}; DEPTS.forEach(d => PARTIES.forEach(p => { persist[d[0] + p[0]] = gauss(rnd) * 0.28; }));
-    return ELECS.map((E, ei) => {
-      const parties = PARTIES.filter(p => p[4][ei] !== null).map(p => ({ id: uid(), sigla: p[0], nombre: p[1], color: p[2], bloque: p[3] }));
-      const territories = DEPTS.map(d => {
-        const [code, name, reg, cp, ur, censoK] = d;
-        const censo = Math.round(censoK * 1000 * E.grow * (1 + gauss(rnd) * 0.01));
-        const turn = Math.min(0.9, Math.max(0.2, (turnReg[reg] || 0.45) + E.turn + gauss(rnd) * 0.03));
-        const nul = 0.02 + rnd() * 0.015, nm = 0.01 + rnd() * 0.008, bla = (cp === 'Centro' ? 0.035 : 0.025) + rnd() * 0.025;
-        const logits = parties.map(pp => {
-          const base = PARTIES.find(x => x[0] === pp.sigla)[4][ei];
-          const u = ur === 'Urbano' ? 1 : -1;
-          return 1.8 * (base + u * (urbEff[pp.sigla] || 0) + ((regEff[reg] || {})[pp.sigla] || 0) + persist[code + pp.sigla] + gauss(rnd) * 0.12);
-        });
-        const mx = Math.max(...logits), ex = logits.map(l => Math.exp(l - mx)), se = ex.reduce((a, b) => a + b, 0);
-        const shares = ex.map(x => x / se);
-        const votantes0 = Math.round(censo * turn);
-        const validParty = votantes0 * (1 - nul - nm - bla);
-        const votes = {}; parties.forEach((p, i) => { votes[p.id] = Math.round(validParty * shares[i]); });
-        const t = {
-          id: uid(), codigo: code, nombre: name, nivel: 'departamento', padre: '', pob: 0, icld: 0,
-          censo, blancos: Math.round(votantes0 * bla), nulos: Math.round(votantes0 * nul), nm: Math.round(votantes0 * nm),
-          mesasTot: Math.max(2, Math.round(censo / 350)), mesasInf: 0, escanos: Engine.CURULES_CAMARA[d[0]] || 2, cp, ur, reg, votes
-        };
-        t.mesasInf = t.mesasTot;
-        t.votantes = Object.values(votes).reduce((a, b) => a + b, 0) + t.blancos + t.nulos + t.nm;
-        return t;
-      });
-      if (ei === 2) {   // anomalías sembradas (solo 2026) para ensayar la Auditoría
-        const vich = territories.find(t => t.codigo === '99'), unr = parties.find(p => p.sigla === 'UNR');
-        const tot = Object.values(vich.votes).reduce((a, b) => a + b, 0);
-        Object.keys(vich.votes).forEach(k => { vich.votes[k] = Math.round(tot * 0.014); });
-        vich.votes[unr.id] = Math.round(tot * 0.916);
-        vich.votantes = Object.values(vich.votes).reduce((a, b) => a + b, 0) + vich.blancos + vich.nulos + vich.nm;
-        vich.censo = Math.round(vich.votantes / 0.97);
-        const gua = territories.find(t => t.codigo === '94'); gua.votantes += 350;
-      }
-      return {
-        id: uid(), name: E.name, date: E.date, tipo: 'Corporación (proporcional)',
-        desc: 'Datos sintéticos de demostración (partidos y cifras ficticios). Reglas de la Cámara: art. 263 C.P. (1 curul → mayoría; 2 curules → cuociente con 30 %; 3 o más → cifra repartidora con umbral de 50 % del cuociente). Escaños por departamento ilustrativos: 2 + 1 por cada 365 mil del censo. La elección 2026 incluye 2 anomalías sembradas (Vichada y Guainía) para ensayar la Auditoría.',
-        cfg: { mode: 'distritos', formula: 'colombia', seats: 100, thrType: 'pct_quota', thrValue: 50, blankValid: true, idxBlank: false, circNivel: 'departamento' },
-        parties, territories, actas: [], seals: []
-      };
-    });
-  }
-  return { build };
-})();
-
-/* =====================================================================
    NÚCLEO DE LA INTERFAZ: estado, persistencia, vistas derivadas, gráficos
    ===================================================================== */
 const X = Engine;
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -568,7 +468,8 @@ const clamp = X.clamp, sum = X.sum;
 /* ---------- Formatos (es-CO) ---------- */
 const nf0 = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
 const fN = n => (n == null || !isFinite(n) ? '—' : nf0.format(Math.round(n)));
-const fD = (n, d = 2) => (n == null || !isFinite(n) ? '—' : Number(n).toLocaleString('es-CO', { minimumFractionDigits: d, maximumFractionDigits: d }));
+const _nfD = {};
+const fD = (n, d = 2) => (n == null || !isFinite(n) ? '—' : (_nfD[d] || (_nfD[d] = new Intl.NumberFormat('es-CO', { minimumFractionDigits: d, maximumFractionDigits: d }))).format(n));
 const fP = (n, d = 2) => (n == null || !isFinite(n) ? '—' : fD(n, d) + '%');
 const fS = (n, d = 2) => (n == null || !isFinite(n) ? '—' : (n > 0 ? '+' : '') + fD(n, d));
 const parseNum = s => { s = String(s == null ? '' : s).trim(); if (!s) return 0; const n = parseInt(s.replace(/[^\d-]/g, ''), 10); return isFinite(n) ? n : 0; };
@@ -609,9 +510,9 @@ function loadState() {
   try { const raw = localStorage.getItem(LS_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.elections && s.elections.length) return s; } } catch (e) { }
   return null;
 }
-function demoState() {
-  const els = Demo.build(uid);
-  return { v: 1, elections: els, activeId: els[els.length - 1].id, log: [{ ts: Date.now(), a: 'Sistema', d: 'Se cargaron los datos de demostración (sintéticos).' }] };
+function blankState() {
+  const e = newElection('Mi primera elección');
+  return { v: 1, elections: [e], activeId: e.id, log: [{ ts: Date.now(), a: 'Sistema', d: 'Espacio de trabajo creado.' }] };
 }
 let saveT;
 function save() {
@@ -691,7 +592,7 @@ function niceMax(m) { if (!(m > 0)) return 1; const p = Math.pow(10, Math.floor(
 
 function hemicycle(items) {
   const total = sum(items.map(i => i.seats));
-  if (!total) return '<div class="muted small" style="text-align:center;padding:24px">Sin escaños asignados con la configuración actual.</div>';
+  if (!total) return '<div class="muted small" style="text-align:center;padding:24px">Sin escaños asignados con la configuración actual.<br>Si la elección usa circunscripciones múltiples, cada territorio necesita su número de escaños (columna <b>escanos</b>); si es de circunscripción única, indíquelo en <i>Datos → Elección y reglas</i>.</div>';
   const R = clamp(Math.round(Math.sqrt(total / 3.4)), 1, 12), Ro = 190, Ri = R === 1 ? Ro : Ro * 0.42, dr = R > 1 ? (Ro - Ri) / (R - 1) : 0;
   const rows = []; let ws = 0; for (let i = 0; i < R; i++) { const r = Ri + dr * i; rows.push({ r }); ws += r; }
   let as = 0; rows.forEach((row, i) => { row.n = i === R - 1 ? total - as : Math.round(total * row.r / ws); as += row.n; });
@@ -779,6 +680,7 @@ function placeTiles(terrs) {
 /* ---------------------------- PANEL ---------------------------- */
 function renderPanel() {
   const e = activeE();
+  if (!e.territories.length) return welcomeCard(e);
   return `<div class="card mb"><div class="hd"><div><h3 style="font-size:18px">${esc(e.name)}</h3>
       <div class="row" style="margin-top:6px"><span class="chip acc">${esc(e.tipo)}</span><span class="chip">${esc(e.date)}</span>
       <span class="chip">${e.territories.length} territorios</span><span class="chip">${e.parties.length} partidos/candidaturas</span>
@@ -937,7 +839,8 @@ function dIO() {
     <button class="btn" data-act="expParty">⬇ Resumen por partido con escaños (CSV)</button><button class="btn" data-act="expTemplate">⬇ Plantilla de importación (CSV)</button>
     <button class="btn" data-act="expJson">⬇ Respaldo completo (JSON)</button>
     <label class="btn" style="justify-content:center">⬆ Restaurar respaldo JSON<input type="file" id="jsonFile" accept=".json" style="display:none"></label></div>
-    <hr><div class="row"><button class="btn sm" data-act="loadDemo">Recargar datos de demostración</button><button class="btn sm danger" data-act="wipe">Borrar todo y empezar en blanco</button></div></div></div>`;
+    <hr><div class="field"><label>Licenciado a (aparece en pantalla e informes impresos)</label><input type="text" id="licTitular" maxlength="120" placeholder="Nombre de la organización o persona" value="${esc(S.licencia || '')}"></div>
+    <hr><div class="row"><button class="btn sm danger" data-act="wipe">Borrar todo y empezar en blanco</button></div></div></div>`;
 }
 
 function dActas() {
@@ -1016,6 +919,7 @@ function importCsv(text, mode) {
     const ex = mode === 'merge' ? e.territories.find(x => terrKey(x) === terrKey(t)) : null;
     if (ex) { Object.keys(has).forEach(k => { ex[k] = t[k]; }); Object.assign(ex.votes, t.votes); if (!has.votantes) ex.votantes = rowStatus(e, ex).sum; upd++; } else { e.territories.push(t); added++; }
   });
+  e.parties = e.parties.filter(p => !(/^P\d$/.test(p.sigla) && e.territories.every(tt => !(+tt.votes[p.id] > 0)) && e.parties.length > 2));
   logEv('Importación', `${e.name} · ${added} filas nuevas, ${upd} actualizadas (${mode})`); save(); toast(`Importado: ${added} nuevas, ${upd} actualizadas.`); render();
 }
 function download(name, content, type = 'text/csv;charset=utf-8') {
@@ -1037,6 +941,18 @@ function exportParty() {
   e.parties.forEach((p, i) => rows.push([p.sigla, p.nombre, p.bloque, A.agg.votes[i], (A.idx.pv[i] * 100).toFixed(4), A.alloc.seats[i], ((A.idx.ps[i] || 0) * 100).toFixed(4)]));
   rows.push([]); rows.push(['NEP votos', A.idx.nv.toFixed(4)]); rows.push(['NEP escaños', A.idx.ns.toFixed(4)]); rows.push(['Gallagher', A.idx.gallagher == null ? '' : A.idx.gallagher.toFixed(4)]); rows.push(['HHI votos', A.idx.hhi.toFixed(1)]);
   download(`resumen_${slug(e.name)}.csv`, toCSV(rows, sep));
+}
+
+function welcomeCard(e) {
+  const steps = [
+    ['1', 'Defina las reglas', 'Elija el tipo de elección y su fórmula. En <b>Colombia · marco legal</b> hay preajustes (Senado, Cámara, Concejo…) que configuran todo con un clic.', 'col', 'Ir a marco legal'],
+    ['2', 'Cargue los resultados', 'Pegue una tabla de Excel/CSV, suba un PDF de mesas o escriba los datos a mano en <b>Datos y actas</b>.', 'data', 'Ir a Datos'],
+    ['3', 'Analice', 'El Panel muestra curules, NEP, Gallagher, volatilidad y alertas de auditoría en cuanto haya datos.', 'conv', 'Ver conversión de votos'],
+  ];
+  return `<div class="card mb" style="padding:26px"><h2 style="margin:0 0 6px">Bienvenido a ELECTRA</h2>
+    <p class="muted" style="max-width:760px;margin:0 0 18px">Todavía no hay resultados en <b>${esc(e.name)}</b>. Siga estos tres pasos; en cualquier momento abra el <b>Manual</b> para ver el paso a paso detallado. Sus datos se quedan en este equipo.</p>
+    <div class="grid g3">${steps.map(s => `<div class="note"><div style="font-size:26px;font-weight:700;color:var(--accent)">${s[0]}</div><b>${s[1]}</b><p class="small" style="margin:6px 0 10px">${s[2]}</p><button class="btn sm pri" data-tab="${s[3]}">${s[4]}</button></div>`).join('')}</div>
+    <div class="row mt"><button class="btn" data-tab="help">📖 Abrir el manual</button><button class="btn" data-dsub="io">⬆ Importar un CSV</button><button class="btn" data-tab="pue">Leer un PDF de mesas</button></div></div>`;
 }
 
 /* =====================================================================
@@ -1172,7 +1088,7 @@ function renderLij() {
   <div class="card mb"><h3>Rendimiento del sistema por partido</h3><div class="sub">Ratio escaños/votos &gt; 1 indica sobrerrepresentación</div><div class="tscroll"><table><thead><tr><th class="l">Partido</th><th>Votos</th><th>% votos</th><th>Escaños</th><th>% escaños</th><th>E − V (pp)</th><th>Ratio E/V</th></tr></thead><tbody>
     ${rows.map(r => `<tr><td class="l">${partyDot(r.p)} <b>${esc(r.p.sigla)}</b> <span class="muted small">${esc(r.p.nombre)}</span></td><td>${fN(r.v)}</td><td>${fD(r.pv)}</td><td>${r.s}</td><td>${fD(r.ps)}</td><td class="${r.ps - r.pv >= 0 ? 'pos' : 'neg'}">${fS(r.ps - r.pv)}</td><td>${r.pv > 0 ? fD(r.ps / r.pv, 2) : '—'}</td></tr>`).join('')}</tbody></table></div></div>
   <div class="card"><h3>Fragmentación por territorio</h3><div class="sub">NEP en votos de cada territorio (de mayor a menor), primera fuerza y margen de victoria${ui.nivel ? ' · nivel: ' + esc(ui.nivel) : ''}</div><div class="tscroll tall"><table><thead><tr><th class="l">Territorio</th><th>NEP</th><th class="l"></th><th class="l">Primera fuerza</th><th>% 1.ª</th><th>Margen 1.º–2.º (pp)</th><th>Participación</th></tr></thead><tbody>
-    ${terr.map(r => `<tr><td class="l">${esc(r.t.nombre)}</td><td><b>${fD(r.nep)}</b></td><td class="l" style="width:110px"><div style="height:7px;background:var(--panel2);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${clamp(r.nep / mxNep * 100, 2, 100)}%;background:var(--accent)"></i></div></td><td class="l">${partyDot(r.win)} ${esc(r.win.sigla)}</td><td>${fD(r.ws, 1)}</td><td>${fD(r.mg, 1)}</td><td>${fP(r.part, 1)}</td></tr>`).join('')}</tbody></table></div></div>`;
+    ${terr.slice(0, 300).map(r => `<tr><td class="l">${esc(r.t.nombre)}</td><td><b>${fD(r.nep)}</b></td><td class="l" style="width:110px"><div style="height:7px;background:var(--panel2);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${clamp(r.nep / mxNep * 100, 2, 100)}%;background:var(--accent)"></i></div></td><td class="l">${partyDot(r.win)} ${esc(r.win.sigla)}</td><td>${fD(r.ws, 1)}</td><td>${fD(r.mg, 1)}</td><td>${fP(r.part, 1)}</td></tr>`).join('')}</tbody></table></div>${terr.length > 300 ? `<div class="small muted mt">Se muestran los 300 primeros de ${fN(terr.length)}. Use el selector <b>Nivel</b> para agrupar.</div>` : ''}</div>`;
 }
 
 /* =====================================================================
@@ -1276,7 +1192,7 @@ function clivajeSection(els, labels) {
 const GEO_MODES = [['party', 'Voto por partido'], ['winner', 'Primera fuerza'], ['turnout', 'Participación'], ['abst', 'Abstención'], ['nep', 'NEP territorial'], ['margin', 'Margen de victoria'], ['vol', 'Volatilidad vs. elección previa']];
 function renderGeo() {
   const all = S.elections.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')); if (!all.find(e => e.id === ui.geoElec)) ui.geoElec = S.activeId;
-  const e = all.find(x => x.id === ui.geoElec), view = displayRows(viewOf(e, false)), mode = ui.geoMode;
+  const e = all.find(x => x.id === ui.geoElec), view0 = displayRows(viewOf(e, false)), mode = ui.geoMode, capped = view0.length > 600, view = capped ? view0.slice().sort((a, b) => b.votantes - a.votantes).slice(0, 600) : view0;
   const sigs = e.parties.map(sigKey); if (!sigs.includes(ui.geoParty)) ui.geoParty = sigs[0] || '';
   const place = placeTiles(view), prevE = electionsSorted(e.tipo).filter(x => (x.date || '') < (e.date || '')).pop();
   const prevMap = {}; if (prevE) displayRows(viewOf(prevE, false)).forEach(t => { prevMap[terrKey(t)] = t; });
@@ -1299,8 +1215,8 @@ function renderGeo() {
   const fmtV = v => (mode === 'nep' ? fD(v, 2) : fD(v, 1) + (mode === 'vol' || mode === 'margin' ? ' pp' : '%'));
   const scale = i => (i.val == null ? null : mx > mn ? (i.val - mn) / (mx - mn) : 0.5);
   const tileStyle = i => { const s = scale(i); return s == null ? 'background:var(--panel2);color:var(--muted)' : mode === 'winner' ? shadeStyle(i.color, 0.35 + 0.65 * clamp((i.val - 20) / 60, 0, 1)) : shadeStyle(i.color, 0.08 + 0.92 * s); };
-  const grid = place.cells.map(c => { const i = info.find(x => x.key === c.t.id); return `<div class="tile" style="grid-column:${c.x + 1};grid-row:${c.y + 1};${tileStyle(i)}" title="${esc(i.t.nombre)}${i.val != null ? ' · ' + esc(fmtV(i.val)) : ''}${mode === 'winner' && i.win ? ' · ' + esc(i.win.sigla) : ''}">${esc(c.abbr)}<small>${i.val == null ? '—' : mode === 'winner' ? esc(i.win ? i.win.sigla : '—') : fD(i.val, mode === 'nep' ? 1 : 0)}</small></div>`; }).join('');
-  const ranked = info.filter(i => i.val != null).sort((a, b) => b.val - a.val);
+  const infoBy = new Map(info.map(i => [i.key, i])); const grid = place.cells.map(c => { const i = infoBy.get(c.t.id); return `<div class="tile" style="grid-column:${c.x + 1};grid-row:${c.y + 1};${tileStyle(i)}" title="${esc(i.t.nombre)}${i.val != null ? ' · ' + esc(fmtV(i.val)) : ''}${mode === 'winner' && i.win ? ' · ' + esc(i.win.sigla) : ''}">${esc(c.abbr)}<small>${i.val == null ? '—' : mode === 'winner' ? esc(i.win ? i.win.sigla : '—') : fD(i.val, mode === 'nep' ? 1 : 0)}</small></div>`; }).join('');
+  const ranked = info.filter(i => i.val != null).sort((a, b) => b.val - a.val).slice(0, 500);
   const leaves = X.leafRows(viewOf(e, false));
   const pns = e.parties.map(p => { const xs = leaves.map(t => { const tot = sum(e.parties.map(q => t.votes[q.id] || 0)); return tot > 0 ? (t.votes[p.id] || 0) / tot : null; }).filter(v => v != null); const g = X.gini(xs); return { p, pns: g == null ? null : 1 - g, mean: xs.length ? sum(xs) / xs.length * 100 : 0 }; }).sort((a, b) => (b.pns || 0) - (a.pns || 0));
   const firstColor = info.find(i => i.val != null);
@@ -1308,6 +1224,7 @@ function renderGeo() {
   return `<div class="card mb"><div class="hd"><div><h3>Geografía electoral</h3><div class="sub">Cartograma de teselas (cada cuadro = un territorio, tamaño uniforme para no sobrerrepresentar territorios extensos). ${place.mapped ? '' : 'Los territorios no coinciden con departamentos de Colombia: se muestra una cuadrícula ordenada alfabéticamente.'}${ui.nivel ? ' Nivel: ' + esc(ui.nivel) + '.' : ''}</div></div>
     <div class="row noprint"><select data-geo="elec">${all.map(x => opt(x.id, x.name, ui.geoElec)).join('')}</select>${mode === 'party' ? `<select data-geo="party">${e.parties.map(p => opt(sigKey(p), p.sigla + ' · ' + p.nombre, ui.geoParty)).join('')}</select>` : ''}</div></div>
     <div class="pill-row mb noprint">${GEO_MODES.map(m => `<button class="pill ${m[0] === mode ? 'on' : ''}" data-geom="${m[0]}">${m[1]}</button>`).join('')}</div>
+    ${capped ? `<div class="note warn mb">Hay ${fN(view0.length)} territorios: se muestran los 600 con más votantes. Use el selector <b>Nivel</b> (arriba) para ver el mapa agregado por departamento.</div>` : ''}
     ${mode === 'vol' && !prevE ? '<div class="note warn mb">No hay una elección anterior del mismo tipo para comparar.</div>' : ''}
     <div class="grid g21"><div><div class="tilemap" style="grid-template-columns:repeat(${place.cols},minmax(0,1fr));max-width:760px">${grid}</div>${place.rest.length ? `<div class="small muted mt">Sin ubicación en el cartograma: ${place.rest.slice(0, 40).map(t => esc(t.nombre)).join(', ')}${place.rest.length > 40 ? '…' : ''}</div>` : ''}${legend}</div>
     <div><h4 style="margin-bottom:6px">Ranking</h4><div class="tscroll" style="max-height:420px"><table><thead><tr><th class="l">Territorio</th><th>${esc((GEO_MODES.find(m => m[0] === mode) || [])[1] || '')}</th></tr></thead><tbody>${ranked.map(i => `<tr><td class="l">${mode === 'winner' && i.win ? partyDot(i.win) + ' ' : ''}${esc(i.t.nombre)}</td><td><b>${mode === 'winner' ? esc(i.win.sigla) + ' ' : ''}${fmtV(i.val)}</b></td></tr>`).join('')}</tbody></table></div></div></div></div>
@@ -1397,7 +1314,7 @@ function auditChain(e) {
 }
 
 /* ---------------------------- METODOLOGÍA ---------------------------- */
-function renderHelp() {
+function renderMetodo() {
   return `<div class="grid g2 doc"><div class="card"><h3>Cómo usar esta versión</h3><ol><li><b>Colombia → Preajustes legales:</b> aplique la regla de la corporación (Senado, Cámara, Asamblea, Concejo, JAL, uninominales).</li><li><b>Datos → Partidos:</b> cargue siglas, colores y bloque ideológico.</li><li><b>Datos → Territorios:</b> escriba los resultados o pegue desde Excel en <i>Importar / exportar</i>. Use <i>Nivel</i> y <i>Cód. padre</i> para la jerarquía departamento → municipio → puesto → mesa.</li><li>Para “tiempo real”: <i>Registrar acta</i>, o <i>mesas informadas</i> con la opción <b>Proyectar</b> del Panel.</li><li>Cree una elección por cada evento histórico (mismo tipo) para activar la Historiografía.</li><li>Revise la <b>Auditoría</b> antes de publicar cualquier cifra y <b>selle</b> los datos.</li></ol>
     <p>Todo se calcula en su navegador y se guarda localmente; no se envía información a ningún servidor.</p></div>
     <div class="card"><h3>Marco conceptual</h3><ul><li><b>Nohlen — ingeniería institucional:</b> fórmulas D'Hondt, Sainte-Laguë (puro y modificado), Hare y Droop con resto mayor, cuociente colombiano, mayoría simple; umbrales sobre votos válidos o sobre el cuociente; magnitud de circunscripción.</li><li><b>Lijphart — gobernabilidad y representatividad:</b> NEP, Gallagher, Loosemore–Hanby, Rae, HHI, Molinar, concentración, tamaño de la coalición mínima por escaños.</li><li><b>Rokkan — fracturas y tiempo:</b> volatilidad de Pedersen (total, entre bloques, entrada/salida), correlación territorial (congelamiento), clivajes Centro–Periferia / Urbano–Rural / Región, nacionalización partidaria.</li></ul></div>
@@ -1571,7 +1488,14 @@ async function pdfToRows(buf) {
       out.push(cells);
     });
   }
-  return out;
+  return cleanPdfRows(out);
+}
+/* Quita títulos, pies de página y encabezados repetidos: conserva las filas con el número de columnas más frecuente. */
+function cleanPdfRows(rows) {
+  const cnt = {}; rows.forEach(r => { cnt[r.length] = (cnt[r.length] || 0) + 1; });
+  const modal = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+  const keep = rows.filter(r => r.length === modal), h = keep[0] ? keep[0].join('\u0001') : '';
+  return keep.filter((r, i) => i === 0 || r.join('\u0001') !== h);
 }
 document.addEventListener('change', async ev => {
   const el = ev.target;
@@ -1594,6 +1518,63 @@ function pdfToImportRun() {
 }
 
 /* =====================================================================
+   MANUAL DE USO (didáctico) + metodología
+   ===================================================================== */
+function renderHelp() {
+  const sec = (id, title, body, open) => `<details class="card mb" ${open ? 'open' : ''} id="man-${id}"><summary style="cursor:pointer;font-weight:600;font-size:16px">${title}</summary><div style="margin-top:12px;max-width:900px;line-height:1.55">${body}</div></details>`;
+  const go = (tab, label) => `<button class="btn sm" data-tab="${tab}">${label}</button>`;
+  return `<div class="note mb"><b>Manual de ELECTRA.</b> Si es su primera vez, siga la sección <b>“Empiece aquí”</b>. Cada sección se abre y se cierra con un clic. ${go('data', 'Ir a Datos')} ${go('col', 'Ir a marco legal')}</div>
+  ${sec('inicio', '1 · Empiece aquí (10 minutos)', `<ol>
+    <li><b>Cree o elija la elección.</b> Arriba a la derecha está el selector de elección. En <i>Datos y actas → Elección y reglas</i> escriba nombre, fecha y tipo.</li>
+    <li><b>Configure las reglas.</b> Para Colombia use <i>Colombia · marco legal → Aplicar</i> en la corporación que corresponda (Senado, Cámara, Asamblea, Concejo, JAL…). Eso fija fórmula, umbral y estructura. Si es otra elección, elija la fórmula a mano.</li>
+    <li><b>Registre los partidos.</b> <i>Datos → Partidos</i>: sigla, nombre, color y bloque (opcional, sirve para la volatilidad entre bloques).</li>
+    <li><b>Cargue los resultados</b> de una de tres formas: (a) escribir en la tabla de <i>Territorios</i>; (b) pegar desde Excel en <i>Importar/exportar</i>; (c) subir un PDF en <i>Puestos y PDF</i>.</li>
+    <li><b>Revise la auditoría.</b> En <i>Auditoría e integridad</i> verá errores de suma, valores atípicos y pruebas estadísticas. Corrija antes de analizar.</li>
+    <li><b>Analice.</b> El <i>Panel</i> resume todo; las demás pestañas profundizan. Use <i>🖨 Imprimir / PDF</i> para guardar un informe.</li></ol>
+    <p class="small muted">Consejo: descargue un respaldo JSON (<i>Datos → Importar/exportar</i>) al terminar cada sesión. Los datos viven solo en este navegador.</p>`, true)}
+  ${sec('csv', '2 · Cómo preparar un archivo CSV o una tabla de Excel', `<p>La primera fila son los <b>encabezados</b>. Las columnas que el programa reconoce (sin importar mayúsculas ni tildes):</p>
+    <table><thead><tr><th class="l">Columna</th><th class="l">Qué es</th></tr></thead><tbody>
+    <tr><td class="l"><b>codigo</b></td><td class="l wrap">Código del territorio (DANE/DIVIPOLA o el que use). Identifica la fila al “actualizar”.</td></tr>
+    <tr><td class="l"><b>nombre</b></td><td class="l wrap">Nombre del departamento, municipio, puesto o mesa.</td></tr>
+    <tr><td class="l"><b>nivel</b></td><td class="l wrap">departamento, municipio, zona, puesto o mesa. Sirve para la jerarquía.</td></tr>
+    <tr><td class="l"><b>codigo_padre</b></td><td class="l wrap">Código del territorio que contiene a esta fila (p. ej. el puesto de una mesa).</td></tr>
+    <tr><td class="l"><b>poblacion</b>, <b>censo</b></td><td class="l wrap">Habitantes y votantes habilitados.</td></tr>
+    <tr><td class="l"><b>votantes</b></td><td class="l wrap">Total de sufragantes (si falta, se calcula).</td></tr>
+    <tr><td class="l"><b>blancos, nulos, no_marcados</b></td><td class="l wrap">Voto en blanco, nulos y tarjetas no marcadas.</td></tr>
+    <tr><td class="l"><b>mesas_tot, mesas_inf</b></td><td class="l wrap">Mesas totales e informadas (para la proyección en vivo).</td></tr>
+    <tr><td class="l"><b>escanos</b></td><td class="l wrap">Curules de esa circunscripción (magnitud M).</td></tr>
+    <tr><td class="l"><b>lat, lon</b></td><td class="l wrap">Coordenadas del puesto (decimales con punto o coma) para el mapa.</td></tr>
+    <tr><td class="l"><b>cualquier otra</b></td><td class="l wrap">Se toma como <b>partido</b>: el encabezado es la sigla y los valores son sus votos.</td></tr></tbody></table>
+    <p><b>Importante:</b> si carga mesas y también sus puestos, <b>no los mezcle</b> en la misma elección o contará los votos dos veces; use <i>nivel</i> y <i>codigo_padre</i> y el selector “Nivel” de arriba. Descargue la <b>plantilla</b> en <i>Importar/exportar</i>. En el repositorio hay archivos de ejemplo simulados en la carpeta <code>ejemplos/</code>.</p>`)}
+  ${sec('pdf', '3 · Cargar un PDF de resultados por mesa', `<ol><li>Abra <i>Puestos y PDF</i> y suba el archivo. Debe ser un PDF con texto seleccionable (no una foto escaneada).</li>
+    <li>Revise la vista previa: debe ver una fila por mesa, con los mismos encabezados de la sección 2. El programa descarta títulos, números de página y encabezados repetidos.</li>
+    <li>Pulse <b>Enviar a Importar CSV</b>, verifique y pulse <b>Importar</b>. Compare los totales con el PDF original.</li></ol>
+    <p class="small muted">Si el PDF trae otros encabezados (p. ej. “Votos válidos”), edítelos en el cuadro de texto antes de importar. Si es escaneado, hace falta convertirlo con un programa de OCR primero.</p>`)}
+  ${sec('legal', '4 · Marco legal de Colombia: qué hace cada preajuste', `<ul><li><b>Senado:</b> circunscripción nacional, umbral de 3 % de los votos válidos, cifra repartidora (D'Hondt).</li>
+    <li><b>Cámara, Asambleas, Concejos y JAL:</b> circunscripción territorial. Umbral del 50 % del cuociente. En circunscripciones de <b>2 curules</b> se aplica cuociente con umbral del 30 % (art. 263 C.P.).</li>
+    <li><b>Concejos:</b> el botón “Asignar M por población” calcula el número de concejales según la Ley 136. <b>Cámara:</b> el botón “Aplicar a territorios” asigna las curules del Decreto 0719 de 2025.</li>
+    <li><b>Simulador municipal:</b> escriba población, votos válidos y el reparto porcentual por lista; verá umbral, cifra repartidora y curules de un municipio pequeño.</li></ul>
+    <p class="small muted">Verifique siempre contra la norma vigente antes de usar los resultados de forma oficial. Los puntos aún sin confirmar están marcados en la pestaña de marco legal.</p>`)}
+  ${sec('analisis', '5 · Cómo leer los indicadores', `<ul>
+    <li><b>NEP (número efectivo de partidos):</b> cuántos partidos “pesan” de verdad. 2 = bipartidismo; 5 o más = sistema fragmentado.</li>
+    <li><b>Gallagher:</b> desproporcionalidad entre votos y curules. Menos de 2 es muy proporcional; más de 8 es muy desproporcional.</li>
+    <li><b>HHI / CR1 / CR2:</b> concentración del voto. Cuanto mayor, más dominan los primeros.</li>
+    <li><b>Volatilidad de Pedersen:</b> qué porcentaje del voto cambió de partido entre dos elecciones. Alta = electorado inestable.</li>
+    <li><b>Clivajes (Rokkan):</b> diferencias de voto entre centro y periferia, o zona urbana y rural.</li>
+    <li><b>Nacionalización (PNS):</b> 1 = el partido tiene apoyo parejo en todo el territorio; cerca de 0 = es regional.</li></ul>`)}
+  ${sec('audit', '6 · Auditoría y respaldos', `<ul><li><b>Errores</b> (rojo): la suma no cuadra o hay valores imposibles; corríjalos primero.</li>
+    <li><b>Advertencias</b> (amarillo): valores atípicos; no son prueba de fraude, solo sugieren revisar.</li>
+    <li><b>Sellar datos:</b> guarda una huella SHA-256 del conjunto; si alguien cambia un voto, la huella deja de coincidir.</li>
+    <li><b>Actas:</b> cada acta registrada queda encadenada a la anterior; un cambio posterior rompe la cadena y se nota.</li></ul>`)}
+  ${sec('faq', '7 · Preguntas frecuentes', `<p><b>¿Se pierden mis datos?</b> Se guardan en este navegador. Si borra los datos del sitio o cambia de computador, restaure el respaldo JSON.</p>
+    <p><b>¿Envía información a internet?</b> No. Funciona sin conexión y no tiene recursos externos.</p>
+    <p><b>Importé y salió doble.</b> Use “Reemplazar” en vez de “Agregar” al importar, o revise que no mezcló mesas y puestos.</p>
+    <p><b>El mapa no muestra puestos.</b> Faltan las columnas <code>lat</code> y <code>lon</code>.</p>
+    <p><b>¿Sustituye el escrutinio oficial?</b> No. Es una herramienta de análisis.</p>`)}
+  <div class="mt">${renderMetodo()}</div>`;
+}
+
+/* =====================================================================
    NAVEGACIÓN, EVENTOS Y ARRANQUE
    ===================================================================== */
 const ICONS = {
@@ -1611,7 +1592,7 @@ const ICONS = {
 const NAV = [
   ['Operación', [['panel', 'Panel de control'], ['data', 'Datos y actas'], ['col', 'Colombia · marco legal'], ['pue', 'Puestos y PDF']]],
   ['Análisis', [['conv', 'Conversión de votos', 'Nohlen'], ['lij', 'Sistema de partidos', 'Lijphart'], ['hist', 'Historiografía', 'Rokkan'], ['geo', 'Geografía electoral']]],
-  ['Control', [['audit', 'Auditoría e integridad'], ['help', 'Metodología']]]
+  ['Control', [['audit', 'Auditoría e integridad'], ['help', 'Manual y metodología']]]
 ];
 const RENDER = { panel: renderPanel, data: renderData, col: renderCol, pue: renderPue, conv: renderConv, lij: renderLij, hist: renderHist, geo: renderGeo, audit: renderAudit, help: renderHelp };
 const TITLES = Object.fromEntries(NAV.flatMap(s => s[1]).map(t => [t[0], t[1]]));
@@ -1619,7 +1600,7 @@ const TITLES = Object.fromEntries(NAV.flatMap(s => s[1]).map(t => [t[0], t[1]]))
 function renderNav() {
   $('#side').innerHTML = `<div class="brand"><div class="logo">EL</div><div><b>ELECTRA</b><small>Inteligencia electoral · v${APP_VERSION}</small></div></div><div class="nav">
     ${NAV.map(([sec, items]) => `<div class="sec">${sec}</div>${items.map(([id, lab, au]) => `<button class="${ui.tab === id ? 'on' : ''}" data-tab="${id}"><svg viewBox="0 0 24 24">${ICONS[id]}</svg><span>${lab}${au ? ` <small class="muted">· ${au}</small>` : ''}</span></button>`).join('')}`).join('')}</div>
-    <div class="foot">Los datos se procesan y guardan solo en este navegador.<br><span id="savedAt"></span></div>`;
+    <div class="foot">${S.licencia ? `Licenciado a: <b>${esc(S.licencia)}</b><br>` : ''}Los datos se procesan y guardan solo en este navegador.<br><span id="savedAt"></span></div>`;
 }
 function renderTop() {
   const lv = levelsOf(activeE());
@@ -1630,7 +1611,7 @@ function renderTop() {
 }
 function render() {
   renderNav(); renderTop();
-  $('#content').innerHTML = RENDER[ui.tab]();
+  $('#content').innerHTML = (S.licencia ? `<div class="printonly small" style="margin-bottom:8px">ELECTRA · Licenciado a: ${esc(S.licencia)}</div>` : '') + RENDER[ui.tab]();
   window.scrollTo({ top: 0 });
 }
 function setTab(t) { ui.tab = t; if (t !== 'panel') stopSim(false); render(); }
@@ -1674,7 +1655,6 @@ const ACT = {
   expTerr() { exportTerr(); }, expParty() { exportParty(); },
   expTemplate() { const e = activeE(), sep = $('#csvSep').value; download('plantilla_resultados.csv', toCSV([fixedHead().concat(e.parties.map(p => p.sigla)), ['05001', 'Medellín', 'municipio', '05', 2500000, 1800000, 900000, 20000, 15000, 2000, 5000, 5000, 0, 'Centro', 'Urbano', 'Andina'].concat(e.parties.map(() => 0))], sep)); },
   expJson() { download(`respaldo_analisis_electoral_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(S, null, 1), 'application/json'); },
-  loadDemo() { if (!confirm('Se reemplazarán TODOS los datos actuales por los datos de demostración. ¿Continuar?')) return; S = demoState(); resetEphemeral(); save(); render(); toast('Datos de demostración cargados.'); },
   wipe() { if (!confirm('Se borrarán TODAS las elecciones y datos de este navegador. ¿Continuar?')) return; const e = newElection('Elección 1'); S = { v: 1, elections: [e], activeId: e.id, log: [{ ts: Date.now(), a: 'Sistema', d: 'Datos borrados' }] }; resetEphemeral(); save(); ui.tab = 'data'; ui.dsub = 'elec'; render(); },
   convReset() { ui.conv = null; render(); },
   convSave() { const e = activeE(); Object.assign(e.cfg, ui.conv); ui.conv = null; logEv('Reglas', 'Reglas actualizadas en ' + e.name); save(); render(); toast('Reglas guardadas en la elección.'); },
@@ -1731,6 +1711,7 @@ document.addEventListener('change', ev => {
   const el = ev.target, d = el.dataset;
   if (el.id === 'elecSel') { S.activeId = el.value; resetEphemeral(); save(); render(); return; }
   if (el.id === 'nivelSel') { ui.nivel = el.value; render(); return; }
+  if (el.id === 'licTitular') { S.licencia = el.value.trim().slice(0, 120); logEv('Licencia', 'Titular actualizado'); save(); renderNav(); return; }
   if (d.tid) return onGridChange(el);
   if (d.ef) { const e = activeE(); e[d.ef] = el.value; if (d.ef === 'tipo' && el.value !== TIPOS[0]) { e.cfg.formula = 'plural'; e.cfg.seats = 1; e.cfg.thrType = 'none'; e.cfg.mode = 'unica'; toast('Se ajustaron las reglas a mayoría simple (puede cambiarlas).'); } logEv('Elección', `${d.ef} → ${el.value}`); save(); renderTop(); if (d.ef === 'tipo') $('#dataBody').innerHTML = dataBody(); return; }
   if (d.cfg) { const e = activeE(), k = d.cfg; e.cfg[k] = el.type === 'checkbox' ? el.checked : ['seats', 'thrValue'].includes(k) ? Math.max(0, +el.value || 0) : el.value; logEv('Reglas', `${e.name} · ${k} → ${e.cfg[k]}`); save(); $('#dataBody').innerHTML = dataBody(); return; }
@@ -1756,13 +1737,14 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeModal
 
 const SAFE_COLOR = /^#[0-9a-fA-F]{3,8}$/;
 function normalizeState() {
+  S.licencia = typeof S.licencia === 'string' ? S.licencia.slice(0, 120) : '';
   S.elections.forEach(e => e.parties.forEach((p, i) => { if (!SAFE_COLOR.test(p.color || '')) p.color = '#64748b'; }));
   S.elections.forEach(e => { e.cfg = Object.assign(defaultCfg(), e.cfg || {}); e.actas = e.actas || []; e.seals = e.seals || []; e.territories.forEach(t => { t.votes = t.votes || {}; t.nivel = t.nivel || ''; t.padre = t.padre || ''; t.pob = t.pob || 0; t.icld = t.icld || 0; }); });
   if (!S.elections.find(e => e.id === S.activeId)) S.activeId = S.elections[0].id;
 }
 (function boot() {
   try { const th = localStorage.getItem('sae_theme'); document.documentElement.dataset.theme = th || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) { document.documentElement.dataset.theme = 'light'; }
-  S = loadState() || demoState(); normalizeState(); save();
+  S = loadState() || blankState(); normalizeState(); save();
   render();
 })();
 

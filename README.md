@@ -1,6 +1,10 @@
-# ELECTRA · Inteligencia electoral  `v1.0.0`
+# ELECTRA · Inteligencia electoral  `v1.1.0`
 
 Software de análisis electoral en tiempo real y comparativa historiográfica, con el marco normativo colombiano. Funciona **100 % en el navegador**: un solo archivo `index.html`, sin servidor, sin cuentas y sin enviar datos a internet.
+
+<p align="center"><img src="docs/img/panel.png" alt="Panel de control de ELECTRA" width="900"></p>
+
+> Las capturas usan datos **simulados** (partidos y votos ficticios).
 
 ## Qué hace
 | Módulo | Contenido |
@@ -22,12 +26,28 @@ Software de análisis electoral en tiempo real y comparativa historiográfica, c
 
 Columnas del CSV: `codigo, nombre, nivel, codigo_padre, poblacion, censo, votantes, blancos, nulos, no_marcados, mesas_tot, mesas_inf, escanos, lat, lon` + una columna por partido.
 
+## Galería
+| Conversión de votos | Sistema de partidos |
+|---|---|
+| <img src="docs/img/conversion.png" width="440"> | <img src="docs/img/lijphart.png" width="440"> |
+| **Marco legal de Colombia** | **Puestos de votación** |
+| <img src="docs/img/colombia.png" width="440"> | <img src="docs/img/puestos.png" width="440"> |
+
+## Probarlo con datos de ejemplo
+En la carpeta [`ejemplos/`](ejemplos/) hay archivos 100 % simulados: un PDF y un CSV de mesas, puestos con coordenadas y un CSV de departamentos con las curules del Decreto 0719. Dentro de la app, abra **Manual** para el paso a paso.
+
 ## Desarrollo
 ```bash
 ./build.sh            # regenera index.html desde src/ (+ vendor/pdf.js)
 node test_engine.js   # pruebas del motor electoral
+NODE_PATH=$(npm root -g) node tests/ui.test.js         # interfaz y lectura de PDF (requiere playwright)
+NODE_PATH=$(npm root -g) node tests/seguridad.test.js  # inyección, JSON/CSV hostiles, CSP, rendimiento
+./package.sh          # genera dist/ELECTRA-vX.Y.Z.zip con su huella SHA-256
 ```
 `src/engine.js` es el motor puro (sin DOM); `src/ui_*.js` son las pestañas. La publicación en GitHub Pages es automática desde la rama `vdcan` (`.github/workflows/deploy.yml`).
+
+## Licencia
+Borrador de licencia de uso en [`docs/LICENCIA_PLANTILLA.md`](docs/LICENCIA_PLANTILLA.md) (requiere revisión legal).
 
 ## Seguridad
 Ver [`SECURITY.md`](SECURITY.md): CSP estricta, sin recursos externos, validación de importaciones y protección contra inyección de fórmulas en CSV. Se irá reforzando en cada versión.

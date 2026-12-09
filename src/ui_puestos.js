@@ -49,7 +49,14 @@ async function pdfToRows(buf) {
       out.push(cells);
     });
   }
-  return out;
+  return cleanPdfRows(out);
+}
+/* Quita títulos, pies de página y encabezados repetidos: conserva las filas con el número de columnas más frecuente. */
+function cleanPdfRows(rows) {
+  const cnt = {}; rows.forEach(r => { cnt[r.length] = (cnt[r.length] || 0) + 1; });
+  const modal = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+  const keep = rows.filter(r => r.length === modal), h = keep[0] ? keep[0].join('\u0001') : '';
+  return keep.filter((r, i) => i === 0 || r.join('\u0001') !== h);
 }
 document.addEventListener('change', async ev => {
   const el = ev.target;

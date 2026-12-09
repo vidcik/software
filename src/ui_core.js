@@ -2,7 +2,7 @@
    NÚCLEO DE LA INTERFAZ: estado, persistencia, vistas derivadas, gráficos
    ===================================================================== */
 const X = Engine;
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -11,7 +11,8 @@ const clamp = X.clamp, sum = X.sum;
 /* ---------- Formatos (es-CO) ---------- */
 const nf0 = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
 const fN = n => (n == null || !isFinite(n) ? '—' : nf0.format(Math.round(n)));
-const fD = (n, d = 2) => (n == null || !isFinite(n) ? '—' : Number(n).toLocaleString('es-CO', { minimumFractionDigits: d, maximumFractionDigits: d }));
+const _nfD = {};
+const fD = (n, d = 2) => (n == null || !isFinite(n) ? '—' : (_nfD[d] || (_nfD[d] = new Intl.NumberFormat('es-CO', { minimumFractionDigits: d, maximumFractionDigits: d }))).format(n));
 const fP = (n, d = 2) => (n == null || !isFinite(n) ? '—' : fD(n, d) + '%');
 const fS = (n, d = 2) => (n == null || !isFinite(n) ? '—' : (n > 0 ? '+' : '') + fD(n, d));
 const parseNum = s => { s = String(s == null ? '' : s).trim(); if (!s) return 0; const n = parseInt(s.replace(/[^\d-]/g, ''), 10); return isFinite(n) ? n : 0; };
@@ -52,9 +53,9 @@ function loadState() {
   try { const raw = localStorage.getItem(LS_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.elections && s.elections.length) return s; } } catch (e) { }
   return null;
 }
-function demoState() {
-  const els = Demo.build(uid);
-  return { v: 1, elections: els, activeId: els[els.length - 1].id, log: [{ ts: Date.now(), a: 'Sistema', d: 'Se cargaron los datos de demostración (sintéticos).' }] };
+function blankState() {
+  const e = newElection('Mi primera elección');
+  return { v: 1, elections: [e], activeId: e.id, log: [{ ts: Date.now(), a: 'Sistema', d: 'Espacio de trabajo creado.' }] };
 }
 let saveT;
 function save() {
@@ -134,7 +135,7 @@ function niceMax(m) { if (!(m > 0)) return 1; const p = Math.pow(10, Math.floor(
 
 function hemicycle(items) {
   const total = sum(items.map(i => i.seats));
-  if (!total) return '<div class="muted small" style="text-align:center;padding:24px">Sin escaños asignados con la configuración actual.</div>';
+  if (!total) return '<div class="muted small" style="text-align:center;padding:24px">Sin escaños asignados con la configuración actual.<br>Si la elección usa circunscripciones múltiples, cada territorio necesita su número de escaños (columna <b>escanos</b>); si es de circunscripción única, indíquelo en <i>Datos → Elección y reglas</i>.</div>';
   const R = clamp(Math.round(Math.sqrt(total / 3.4)), 1, 12), Ro = 190, Ri = R === 1 ? Ro : Ro * 0.42, dr = R > 1 ? (Ro - Ri) / (R - 1) : 0;
   const rows = []; let ws = 0; for (let i = 0; i < R; i++) { const r = Ri + dr * i; rows.push({ r }); ws += r; }
   let as = 0; rows.forEach((row, i) => { row.n = i === R - 1 ? total - as : Math.round(total * row.r / ws); as += row.n; });

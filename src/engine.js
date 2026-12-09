@@ -214,8 +214,8 @@ const Engine = (() => {
   function gini(xs) {
     const n = xs.length; if (!n) return null;
     const m = sum(xs) / n; if (m <= 0) return null;
-    let s = 0; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) s += Math.abs(xs[i] - xs[j]);
-    return s / (2 * n * n * m);
+    const a = xs.slice().sort((x, y) => x - y); let w = 0; for (let i = 0; i < n; i++) w += (i + 1) * a[i];
+    return Math.max(0, 2 * w / (n * n * m) - (n + 1) / n);
   }
   const median = a => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   function robustZ(xs) {
