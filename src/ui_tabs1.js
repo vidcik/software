@@ -274,8 +274,8 @@ function welcomeCard(e) {
     ['2', 'Cargue los resultados', 'Pegue una tabla de Excel/CSV, suba un PDF de mesas o escriba los datos a mano en <b>Datos y actas</b>.', 'data', 'Ir a Datos'],
     ['3', 'Analice', 'El Panel muestra curules, NEP, Gallagher, volatilidad y alertas de auditoría en cuanto haya datos.', 'conv', 'Ver conversión de votos'],
   ];
-  return `<div class="card mb" style="padding:26px"><h2 style="margin:0 0 6px">Bienvenido a ELECTRA</h2>
+  return `<div class="card welcome mb"><h2 style="margin:0 0 8px">Bienvenido a ELECTRA</h2>
     <p class="muted" style="max-width:760px;margin:0 0 18px">Todavía no hay resultados en <b>${esc(e.name)}</b>. Siga estos tres pasos; en cualquier momento abra el <b>Manual</b> para ver el paso a paso detallado. Sus datos se quedan en este equipo.</p>
-    <div class="grid g3">${steps.map(s => `<div class="note"><div style="font-size:26px;font-weight:700;color:var(--accent)">${s[0]}</div><b>${s[1]}</b><p class="small" style="margin:6px 0 10px">${s[2]}</p><button class="btn sm pri" data-tab="${s[3]}">${s[4]}</button></div>`).join('')}</div>
-    <div class="row mt"><button class="btn" data-tab="help">📖 Abrir el manual</button><button class="btn" data-dsub="io">⬆ Importar un CSV</button><button class="btn" data-tab="pue">Leer un PDF de mesas</button></div></div>`;
+    <div class="grid g3">${steps.map(s => `<div class="note"><div style="font-family:var(--serif);font-size:34px;font-weight:600;color:var(--gold);line-height:1">${s[0]}</div><b>${s[1]}</b><p class="small" style="margin:6px 0 10px">${s[2]}</p><button class="btn sm pri" data-tab="${s[3]}">${s[4]}</button></div>`).join('')}</div>
+    <div class="row mt"><button class="btn" data-tab="help">Abrir el manual</button><button class="btn" data-dsub="io">⬆ Importar un CSV</button><button class="btn" data-tab="pue">Leer un PDF de mesas</button></div></div>`;
 }

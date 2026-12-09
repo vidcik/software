@@ -11,7 +11,7 @@ function renderHelp() {
     <li><b>Registre los partidos.</b> <i>Datos → Partidos</i>: sigla, nombre, color y bloque (opcional, sirve para la volatilidad entre bloques).</li>
     <li><b>Cargue los resultados</b> de una de tres formas: (a) escribir en la tabla de <i>Territorios</i>; (b) pegar desde Excel en <i>Importar/exportar</i>; (c) subir un PDF en <i>Puestos y PDF</i>.</li>
     <li><b>Revise la auditoría.</b> En <i>Auditoría e integridad</i> verá errores de suma, valores atípicos y pruebas estadísticas. Corrija antes de analizar.</li>
-    <li><b>Analice.</b> El <i>Panel</i> resume todo; las demás pestañas profundizan. Use <i>🖨 Imprimir / PDF</i> para guardar un informe.</li></ol>
+    <li><b>Analice.</b> El <i>Panel</i> resume todo; las demás pestañas profundizan. Use <i>Imprimir / PDF</i> para guardar un informe.</li></ol>
     <p class="small muted">Consejo: descargue un respaldo JSON (<i>Datos → Importar/exportar</i>) al terminar cada sesión. Los datos viven solo en este navegador.</p>`, true)}
   ${sec('csv', '2 · Cómo preparar un archivo CSV o una tabla de Excel', `<p>La primera fila son los <b>encabezados</b>. Las columnas que el programa reconoce (sin importar mayúsculas ni tildes):</p>
     <table><thead><tr><th class="l">Columna</th><th class="l">Qué es</th></tr></thead><tbody>
