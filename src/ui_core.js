@@ -2,7 +2,7 @@
    NÚCLEO DE LA INTERFAZ: estado, persistencia, vistas derivadas, gráficos
    ===================================================================== */
 const X = Engine;
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -186,9 +186,17 @@ function divBars(rows, unit = 'pp') {  // rows:[{label,color,v}]
     <div class="num" style="color:${r.v >= 0 ? 'var(--ok)' : 'var(--danger)'}">${fS(r.v)} ${unit}</div></div>`).join('')}</div>`;
 }
 
+const hexRgb = h => { h = String(h || '').trim().replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); return /^[0-9a-f]{6}/i.test(h) ? [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)) : null; };
+const relLum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+const ratioLum = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
 function shadeStyle(color, t) {
   const pct = Math.round(clamp(t, 0, 1) * 92 + 8);
-  return `background:color-mix(in srgb, ${color} ${pct}%, var(--heat0));color:${pct > 52 ? '#fff' : 'var(--text)'};text-shadow:${pct > 52 ? '0 1px 2px rgba(0,0,0,.35)' : 'none'}`;
+  let ink = pct > 52 ? '#fff' : 'var(--text)', shadow = pct > 52 ? '0 1px 2px rgba(0,0,0,.35)' : 'none';
+  try { // elige tinta clara u oscura según el color realmente mezclado (contraste WCAG)
+    const c1 = hexRgb(color), c0 = hexRgb(getComputedStyle(document.documentElement).getPropertyValue('--heat0'));
+    if (c1 && c0) { const mix = c1.map((v, i) => v * pct / 100 + c0[i] * (1 - pct / 100)), L = relLum(mix); if (ratioLum(1, L) >= ratioLum(L, 0)) { ink = '#fff'; shadow = 'none'; } else { ink = '#000'; shadow = 'none'; } }
+  } catch (e) { }
+  return `background:color-mix(in srgb, ${color} ${pct}%, var(--heat0));color:${ink};text-shadow:${shadow}`;
 }
 
 function kpi(l, v, d, cls = '') { return `<div class="kpi ${cls}"><div class="l">${l}</div><div class="v">${v}</div>${d ? `<div class="d">${d}</div>` : ''}</div>`; }
