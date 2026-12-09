@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.1 — 2026-12-09
+- Los datos de demostración que la versión 1.0 dejó guardados en el navegador se eliminan solos al abrir (los datos propios no se tocan).
+
 ## 1.1.0 — 2026-12-09
 - **Sin datos de demostración:** ELECTRA arranca en blanco con una guía de primeros pasos.
 - **Manual integrado** (pestaña "Manual y metodología"): inicio rápido, formato del CSV, lectura de PDF, marco legal, indicadores, auditoría y preguntas frecuentes.

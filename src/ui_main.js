@@ -166,8 +166,17 @@ function normalizeState() {
   S.elections.forEach(e => { e.cfg = Object.assign(defaultCfg(), e.cfg || {}); e.actas = e.actas || []; e.seals = e.seals || []; e.territories.forEach(t => { t.votes = t.votes || {}; t.nivel = t.nivel || ''; t.padre = t.padre || ''; t.pob = t.pob || 0; t.icld = t.icld || 0; }); });
   if (!S.elections.find(e => e.id === S.activeId)) S.activeId = S.elections[0].id;
 }
+/* Migración: la v1.0 guardaba elecciones de demostración en el navegador; desde la 1.1 se eliminan solas (no toca datos propios). */
+function purgeDemo(s) {
+  if (!s || !Array.isArray(s.elections)) return s;
+  const isDemo = e => e && (/\(demo\)/i.test(e.name || '') || /Datos sintéticos de demostración/.test(e.desc || ''));
+  const keep = s.elections.filter(e => !isDemo(e));
+  if (keep.length === s.elections.length) return s;
+  if (!keep.length) return null;
+  s.elections = keep; if (!keep.find(e => e.id === s.activeId)) s.activeId = keep[0].id; return s;
+}
 (function boot() {
   try { const th = localStorage.getItem('sae_theme'); document.documentElement.dataset.theme = th || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) { document.documentElement.dataset.theme = 'light'; }
-  S = loadState() || blankState(); normalizeState(); save();
+  S = purgeDemo(loadState()) || blankState(); normalizeState(); save();
   render();
 })();

@@ -11,6 +11,10 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA ') + m); 
   ok((await p.innerText('#content')).includes('Bienvenido'), 'Arranca en blanco con guía de bienvenida (sin datos de demostración)');
   for (const t of tabs) { await p.click(`[data-tab="${t}"]`); await p.waitForTimeout(100); }
   ok(!errs.length, 'Todas las pestañas abren en blanco sin errores');
+  // Migración: datos de demostración guardados por la v1.0 se eliminan al abrir
+  { const p2 = await b.newPage(); const k = await p.evaluate(() => LS_KEY);
+    await p2.addInitScript(([k]) => { try { localStorage.setItem(k, JSON.stringify({ v: 1, activeId: 'x', elections: [{ id: 'x', name: 'Cámara (demo) 2026', desc: 'Datos sintéticos de demostración', parties: [], territories: [], cfg: {} }] })); } catch (e) { } }, [k]);
+    await p2.goto(URL); await p2.waitForTimeout(300); ok((await p2.innerText('#content')).includes('Bienvenido'), 'Los datos demo guardados por la v1.0 se eliminan solos'); await p2.close(); }
   // Preajustes
   await p.click('[data-tab="col"]'); const n = (await p.$$('[data-act="applyPreset"]')).length; ok(n === 7, `7 preajustes legales (${n})`);
   for (let i = 0; i < n; i++) { await (await p.$$('[data-act="applyPreset"]'))[i].click(); await p.waitForTimeout(100); await p.click('[data-tab="col"]'); }
