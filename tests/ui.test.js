@@ -36,6 +36,12 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA ') + m); 
   await p.evaluate(t => { document.querySelector('#csvText').value = t; }, fs.readFileSync(path.join(EJ, 'puestos_simulados.csv'), 'utf8'));
   await p.click('[data-act="importCsv"]'); await p.waitForTimeout(500); await p.click('[data-tab="pue"]');
   ok((await p.$$('svg circle')).length >= 8, 'Mapa de puestos dibuja los 8 puestos con coordenadas');
+  // Acta + sello: la cadena de hashes debe sobrevivir a guardar y restaurar un respaldo
+  await p.click('[data-tab="panel"]'); await p.click('[data-act="openActa"]'); await p.waitForTimeout(150);
+  await p.evaluate(() => { document.querySelectorAll('[data-av]').forEach((i, k) => { i.value = String(10 + k); }); }); await p.click('[data-mb="1"]'); await p.waitForTimeout(200);
+  const antes = await p.evaluate(() => ({ n: activeE().actas.length, ok: verifyChain(activeE()).ok !== false }));
+  const despues = await p.evaluate(() => { const l = limpiarEstado(JSON.parse(JSON.stringify(S))); return { n: l.elections.find(e => e.id === activeE().id).actas.length, ok: verifyChain(l.elections.find(e => e.id === activeE().id)).ok !== false }; });
+  ok(antes.n === 1 && antes.ok && despues.n === 1 && despues.ok, 'Acta registrada: la cadena de hashes sigue válida tras sanear/restaurar');
   ok(!errs.length, 'Sin errores de JavaScript (' + errs.slice(0, 2).join(' | ') + ')');
   await b.close(); console.log(fail ? `\n${fail} FALLAS` : '\nTODO OK'); process.exit(fail ? 1 : 0);
 })();
