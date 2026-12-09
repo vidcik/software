@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.1 — 2026-12-09
+- **Más sólida con archivos de todo tipo:** se probó con CSV, JSON y PDF dañados, enormes o malintencionados. Una copia de seguridad alterada ya no puede romper la aplicación: se limpia y valida al restaurarla.
+- **Sin errores con cero partidos:** las pestañas de análisis muestran un aviso claro en vez de fallar.
+- **Importador de CSV:** ya no deja la elección sin partidos al limpiar los de relleno.
+- **Más rápida:** el análisis territorial y el mapa con miles de filas pasaron de varios segundos a fracciones de segundo.
+- **Mejor en celulares y tablets** y más accesible (etiquetas, contraste en tema claro y oscuro).
+- Nuevas pruebas automáticas de motor, archivos, estrés, copias de seguridad y PDF.
+
 ## 1.2.0 — 2026-12-09
 - **Ayuda en cada pantalla:** recuadro "¿Qué hago en esta pantalla?" y botón **❓ Ayuda** siempre visible.
 - **Instalable:** ELECTRA se puede instalar como aplicación desde el navegador (PWA) y abre sin conexión.

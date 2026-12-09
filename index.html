@@ -8,7 +8,7 @@
 <title>ELECTRA · Inteligencia electoral</title>
 <style>
 :root{
-  --bg:#f4f6fa; --panel:#ffffff; --panel2:#f0f3f9; --line:#dde3ee; --text:#16213a; --muted:#64708a;
+  --bg:#f4f6fa; --panel:#ffffff; --panel2:#f0f3f9; --line:#dde3ee; --text:#16213a; --muted:#566179;
   --accent:#0f766e; --accent2:#b45309; --accent-soft:#d9f2ee; --danger:#c0392b; --warn:#b7791f; --ok:#15803d;
   --shadow:0 1px 2px rgba(20,30,60,.06),0 6px 20px rgba(20,30,60,.06);
   --heat0:#eef2f9; --radius:12px; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
@@ -33,7 +33,7 @@ a{color:var(--accent)}
 .nav button:hover{background:var(--panel2);color:var(--text)}
 .nav button.on{background:var(--accent-soft);color:var(--accent);font-weight:650}
 .nav svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.nav .sec{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:12px 10px 4px;opacity:.8}
+.nav .sec{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:12px 10px 4px}
 .side .foot{margin-top:auto;font-size:11px;color:var(--muted);padding:8px}
 .main{min-width:0;display:flex;flex-direction:column}
 .top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 22px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -118,7 +118,7 @@ td.pos{color:var(--ok)}td.neg{color:var(--danger)}
 .svgc .ax{stroke:var(--line)}.svgc .gl{stroke:var(--line);stroke-dasharray:2 3;opacity:.7}
 .tilemap{display:grid;gap:4px;grid-template-columns:repeat(8,minmax(0,1fr))}
 .tile{aspect-ratio:1/0.86;border-radius:8px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:11px;font-weight:700;color:#fff;cursor:default;line-height:1.15;text-align:center;padding:2px;border:1px solid rgba(0,0,0,.08);overflow:hidden}
-.tile small{font-weight:500;font-size:10.5px;opacity:.95}
+.tile small{font-weight:500;font-size:10.5px}
 .heat{width:100%;height:10px;border-radius:5px}
 .modal-bg{position:fixed;inset:0;background:rgba(5,10,25,.55);display:grid;place-items:center;z-index:100;padding:16px}
 .modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);width:min(720px,100%);max-height:90vh;overflow:auto;padding:20px}
@@ -153,6 +153,14 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 }
 
 .printonly{display:none}@media print{.printonly{display:block}}
+@media (max-width:640px){
+  .fgrid{grid-template-columns:minmax(0,1fr)!important}
+  .slider{grid-template-columns:64px minmax(0,1fr) 46px!important}
+  .card input,.card select,.card textarea{max-width:100%;min-width:0}
+  .btn{white-space:normal;max-width:100%}
+  #content{overflow-x:hidden}
+}
+.grid>*{min-width:0}
 
 </style></head><body>
 <div class="app"><aside class="side" id="side"></aside><main class="main"><div class="top" id="top"></div><div class="content" id="content"></div></main></div>
@@ -462,7 +470,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
    NÚCLEO DE LA INTERFAZ: estado, persistencia, vistas derivadas, gráficos
    ===================================================================== */
 const X = Engine;
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -646,9 +654,17 @@ function divBars(rows, unit = 'pp') {  // rows:[{label,color,v}]
     <div class="num" style="color:${r.v >= 0 ? 'var(--ok)' : 'var(--danger)'}">${fS(r.v)} ${unit}</div></div>`).join('')}</div>`;
 }
 
+const hexRgb = h => { h = String(h || '').trim().replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); return /^[0-9a-f]{6}/i.test(h) ? [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)) : null; };
+const relLum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+const ratioLum = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
 function shadeStyle(color, t) {
   const pct = Math.round(clamp(t, 0, 1) * 92 + 8);
-  return `background:color-mix(in srgb, ${color} ${pct}%, var(--heat0));color:${pct > 52 ? '#fff' : 'var(--text)'};text-shadow:${pct > 52 ? '0 1px 2px rgba(0,0,0,.35)' : 'none'}`;
+  let ink = pct > 52 ? '#fff' : 'var(--text)', shadow = pct > 52 ? '0 1px 2px rgba(0,0,0,.35)' : 'none';
+  try { // elige tinta clara u oscura según el color realmente mezclado (contraste WCAG)
+    const c1 = hexRgb(color), c0 = hexRgb(getComputedStyle(document.documentElement).getPropertyValue('--heat0'));
+    if (c1 && c0) { const mix = c1.map((v, i) => v * pct / 100 + c0[i] * (1 - pct / 100)), L = relLum(mix); if (ratioLum(1, L) >= ratioLum(L, 0)) { ink = '#fff'; shadow = 'none'; } else { ink = '#000'; shadow = 'none'; } }
+  } catch (e) { }
+  return `background:color-mix(in srgb, ${color} ${pct}%, var(--heat0));color:${ink};text-shadow:${shadow}`;
 }
 
 function kpi(l, v, d, cls = '') { return `<div class="kpi ${cls}"><div class="l">${l}</div><div class="v">${v}</div>${d ? `<div class="d">${d}</div>` : ''}</div>`; }
@@ -922,7 +938,7 @@ function importCsv(text, mode) {
     const ex = mode === 'merge' ? e.territories.find(x => terrKey(x) === terrKey(t)) : null;
     if (ex) { Object.keys(has).forEach(k => { ex[k] = t[k]; }); Object.assign(ex.votes, t.votes); if (!has.votantes) ex.votantes = rowStatus(e, ex).sum; upd++; } else { e.territories.push(t); added++; }
   });
-  e.parties = e.parties.filter(p => !(/^P\d$/.test(p.sigla) && e.territories.every(tt => !(+tt.votes[p.id] > 0)) && e.parties.length > 2));
+  { const sobran = e.parties.filter(p => /^P\d$/.test(p.sigla) && e.territories.every(tt => !(+tt.votes[p.id] > 0))); while (e.parties.length - sobran.length < 2 && sobran.length) sobran.pop(); e.parties = e.parties.filter(p => !sobran.includes(p)); }
   logEv('Importación', `${e.name} · ${added} filas nuevas, ${upd} actualizadas (${mode})`); save(); toast(`Importado: ${added} nuevas, ${upd} actualizadas.`); render();
 }
 function download(name, content, type = 'text/csv;charset=utf-8') {
@@ -1072,7 +1088,7 @@ function renderLij() {
   const Mavg = e.cfg.mode === 'distritos' ? (alloc.districts.length ? alloc.totalM / alloc.districts.length : 0) : alloc.totalM;
   const ref = X.seatProductNs(Mavg, alloc.totalM);
   const g = idx.gallagher, tipo = !prop ? '—' : g >= 8 && nsR < 3 ? 'Perfil <b>mayoritario</b>: alta desproporción y pocos partidos parlamentarios.' : g < 5 && nsR >= 3 ? 'Perfil <b>consensual / proporcional</b>: baja desproporción y pluralidad de partidos.' : 'Perfil <b>mixto</b>: combina rasgos mayoritarios y proporcionales.';
-  const terr = A.view.map(t => { const tot = sum(A.pids.map(p => t.votes[p] || 0)); const sh = A.pids.map(p => tot > 0 ? (t.votes[p] || 0) / tot : 0); const o = sh.map((s, i) => ({ s, i })).sort((a, b) => b.s - a.s); return { t, nep: X.nepOf(sh), win: e.parties[o[0].i], ws: o[0].s * 100, mg: (o[0].s - (o[1] ? o[1].s : 0)) * 100, part: t.censo > 0 ? t.votantes / t.censo * 100 : null, tot }; }).filter(r => r.tot > 0).sort((a, b) => b.nep - a.nep);
+  const terr = A.view.map(t => { const tot = sum(A.pids.map(p => t.votes[p] || 0)); const sh = A.pids.map(p => tot > 0 ? (t.votes[p] || 0) / tot : 0); const o = sh.map((s, i) => ({ s, i })).sort((a, b) => b.s - a.s); if (!o.length) return { t, tot: 0 }; return { t, nep: X.nepOf(sh), win: e.parties[o[0].i], ws: o[0].s * 100, mg: (o[0].s - (o[1] ? o[1].s : 0)) * 100, part: t.censo > 0 ? t.votantes / t.censo * 100 : null, tot }; }).filter(r => r.tot > 0).sort((a, b) => b.nep - a.nep);
   const mxNep = Math.max(1, ...terr.map(x => x.nep));
 
   return `<div class="kpis mb">${kpi('NEP en votos (Nv)', fD(idx.nv), 'Fragmentación electoral: ' + nvSys, 'hl')}${kpi('NEP en escaños (Ns)', prop ? fD(idx.ns) : '—', 'Parlamentaria: ' + partySys, 'hl')}
@@ -1478,6 +1494,14 @@ function renderPue() {
 
 /* ---- PDF → filas (todo local; pdf.js embebido, sin red) ---- */
 function pdfInit() { return typeof pdfjsLib !== 'undefined' && typeof pdfjsWorker !== 'undefined'; } // el worker se ejecuta en el hilo principal (compatible con file:// y CSP estricta)
+function pdfError(err) {
+  const n = err && err.name || '', m = String(err && err.message || '');
+  if (n === 'PasswordException') return 'El PDF está protegido con contraseña. Quítela e inténtelo de nuevo.';
+  if (/zero bytes|empty/i.test(m)) return 'El archivo está vacío.';
+  if (/Invalid PDF|Missing PDF|InvalidPDF/i.test(m + n)) return 'El archivo no es un PDF válido o está dañado.';
+  if (/400 páginas/.test(m)) return m;
+  return 'No se pudo leer el PDF. Verifique que no esté dañado.';
+}
 async function pdfToRows(buf) {
   if (!pdfInit()) throw new Error('Lector de PDF no disponible en esta compilación.');
   const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, disableFontFace: true }).promise, out = [];
@@ -1507,7 +1531,7 @@ document.addEventListener('change', async ev => {
     if (f.size > 60e6) { toast('El PDF supera 60 MB.'); return; }
     if (msg) msg.textContent = 'Leyendo ' + f.name + '…';
     try { const rows = await pdfToRows(await f.arrayBuffer()); P.rows = rows; P.file = f.name; P.msg = rows.length ? `${f.name}: ${rows.length} filas` : 'No se encontró texto (¿PDF escaneado?).'; logEv('PDF', `Leído ${f.name} (${rows.length} filas)`); save(); }
-    catch (err) { P.rows = null; P.msg = 'Error: ' + (err && err.message ? err.message : 'PDF no legible'); }
+    catch (err) { P.rows = null; P.msg = pdfError(err); }
     $('#content').innerHTML = renderPue(); return;
   }
   if (el.dataset && el.dataset.pue === 'hdr') { ui.pue.hdr = el.checked; return; }
@@ -1629,9 +1653,31 @@ function renderTop() {
     <select id="elecSel" title="Elección activa">${S.elections.map(e => opt(e.id, e.name + ' · ' + e.date, S.activeId)).join('')}</select>
     <button class="btn" data-tab="help" title="Manual de uso">❓ Ayuda</button><button class="btn" data-act="printPage" title="Imprimir o guardar como PDF">🖨 Imprimir / PDF</button><button class="btn" data-act="theme" title="Cambiar tema claro/oscuro">◐ Tema</button>`;
 }
+/* Accesibilidad: etiqueta los controles que no la tienen y vuelve enfocables las tablas con desplazamiento (lectores de pantalla y teclado). */
+function autoLabel(root) {
+  try {
+    root.querySelectorAll('input,select,textarea').forEach(el => {
+      if (el.type === 'hidden' || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || (el.id && root.querySelector(`label[for="${el.id}"]`)) || el.closest('label')) return;
+      let txt = el.title || el.placeholder || '';
+      const f = el.closest('.field'); if (!txt && f) { const l = f.querySelector('label'); if (l) txt = l.textContent; }
+      const td = el.closest('td'); if (!txt && td) { const tr = td.parentElement, i = [...tr.children].indexOf(td), th = td.closest('table').querySelectorAll('thead th')[i], nm = tr.querySelector('td'); txt = (th ? th.textContent : 'Valor') + (nm && nm !== td ? ' · ' + nm.textContent.slice(0, 40) : ''); }
+      if (!txt && el.dataset.munp != null) txt = (el.dataset.munf === '0' ? 'Nombre de la lista ' : 'Porcentaje de votos de la lista ') + (+el.dataset.munp + 1);
+      if (!txt) { const pv = el.previousElementSibling; if (pv && /^(LABEL|SPAN|B|SMALL)$/.test(pv.tagName)) txt = pv.textContent; }
+      if (!txt && el.tagName === 'SELECT' && el.options.length) txt = 'Seleccionar: ' + el.options[0].text;
+      if (!txt && el.type === 'file') txt = 'Seleccionar archivo'; if (!txt && el.type === 'range') txt = 'Control deslizante'; if (!txt && el.type === 'checkbox') txt = el.closest('label') ? '' : 'Opción';
+      if (txt) el.setAttribute('aria-label', txt.replace(/\s+/g, ' ').trim().slice(0, 100));
+    });
+    root.querySelectorAll('.tscroll:not([tabindex])').forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'region'); el.setAttribute('aria-label', (el.closest('.card') && el.closest('.card').querySelector('h3,h4') ? el.closest('.card').querySelector('h3,h4').textContent : 'Tabla').trim().slice(0, 80)); });
+    root.querySelectorAll('svg[role="img"]:not([aria-label])').forEach(el => { const c = el.closest('.card'), h = c && c.querySelector('h3,h4'); el.setAttribute('aria-label', h ? 'Gráfico: ' + h.textContent.trim().slice(0, 80) : 'Gráfico'); });
+  } catch (e) { }
+}
+let _al = 0; new MutationObserver(() => { if (_al) return; _al = setTimeout(() => { _al = 0; autoLabel(document.body); }, 30); }).observe(document.body, { childList: true, subtree: true });
+const NEEDS_PARTIES = ['panel', 'conv', 'lij', 'hist', 'geo'];
+function sinPartidos() { return NEEDS_PARTIES.includes(ui.tab) && !activeE().parties.length && !(ui.tab === 'panel' && !activeE().territories.length); }
+function noPartidosCard() { return `<div class="card"><h3>Esta elección no tiene partidos</h3><p class="muted">Agregue al menos un partido o candidatura para ver este análisis.</p><button class="btn pri" data-dsub="parties">Ir a Partidos</button></div>`; }
 function render() {
   renderNav(); renderTop();
-  $('#content').innerHTML = (S.licencia ? `<div class="printonly small" style="margin-bottom:8px">ELECTRA · Licenciado a: ${esc(S.licencia)}</div>` : '') + hintHtml(ui.tab) + RENDER[ui.tab]();
+  $('#content').innerHTML = (S.licencia ? `<div class="printonly small" style="margin-bottom:8px">ELECTRA · Licenciado a: ${esc(S.licencia)}</div>` : '') + hintHtml(ui.tab) + (sinPartidos() ? noPartidosCard() : RENDER[ui.tab]());
   window.scrollTo({ top: 0 });
 }
 function setTab(t) { ui.tab = t; if (t !== 'panel') stopSim(false); render(); }
@@ -1646,7 +1692,7 @@ function deepCopyElection(e, suffix) {
 
 /* ---------- Acciones por clic ---------- */
 const ACT = {
-  theme() { const d = document.documentElement, n = d.dataset.theme === 'dark' ? 'light' : 'dark'; d.dataset.theme = n; try { localStorage.setItem('sae_theme', n); } catch (e) { } },
+  theme() { const d = document.documentElement, n = d.dataset.theme === 'dark' ? 'light' : 'dark'; d.dataset.theme = n; try { localStorage.setItem('sae_theme', n); } catch (e) { } render(); },
   printPage() { window.print(); },
   simToggle() {
     if (ui.sim.on) { stopSim(false); updatePanelLive(); return; }
@@ -1745,7 +1791,7 @@ document.addEventListener('change', ev => {
   if (d.act === 'convDist') { ui.convDistrict = el.value; render(); return; }
   if (d.act === 'projToggle') { ui.projection = el.checked; updatePanelLive(); return; }
   if (el.id === 'csvFile' && el.files[0]) { const r = new FileReader(); r.onload = () => { $('#csvText').value = r.result; toast('Archivo cargado. Revise y pulse Importar.'); }; r.readAsText(el.files[0], 'utf-8'); return; }
-  if (el.id === 'jsonFile' && el.files[0]) { const r = new FileReader(); r.onload = () => { try { if (r.result.length > 50e6) throw 0; const s = JSON.parse(r.result, (k, v) => (k === '__proto__' || k === 'constructor' || k === 'prototype') ? undefined : v); if (!s || !Array.isArray(s.elections) || !s.elections.length || !s.elections.every(e => e && Array.isArray(e.parties) && Array.isArray(e.territories))) throw 0; if (!confirm('Se reemplazarán los datos actuales por el respaldo. ¿Continuar?')) return; S = s; S.log = S.log || []; normalizeState(); resetEphemeral(); save(); render(); toast('Respaldo restaurado.'); } catch (e) { toast('El archivo no es un respaldo válido.'); } }; r.readAsText(el.files[0]); return; }
+  if (el.id === 'jsonFile' && el.files[0]) { const r = new FileReader(); r.onload = () => { try { if (r.result.length > 50e6) throw 0; const s = JSON.parse(r.result, (k, v) => (k === '__proto__' || k === 'constructor' || k === 'prototype') ? undefined : v); const limpio = limpiarEstado(s); if (!limpio) throw 0; if (!confirm(`Se reemplazarán los datos actuales por el respaldo (${limpio.elections.length} elección(es)). ¿Continuar?`)) return; S = limpio; resetEphemeral(); save(); render(); toast('Respaldo restaurado.'); } catch (e) { toast('El archivo no es un respaldo válido.'); } }; r.readAsText(el.files[0]); return; }
 });
 document.addEventListener('input', ev => {
   const el = ev.target, d = el.dataset;
@@ -1757,11 +1803,35 @@ document.addEventListener('toggle', ev => { const h = ev.target && ev.target.dat
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeModal(); });
 
 const SAFE_COLOR = /^#[0-9a-fA-F]{3,8}$/;
+/* Sanea el estado completo (respaldos editados a mano, archivos dañados, versiones antiguas): fuerza tipos y rangos
+   sin alterar los datos válidos. Lo inválido se descarta o se reemplaza por valores seguros. */
+const OBJ = v => v && typeof v === 'object' && !Array.isArray(v);
+const STR = (v, n = 200) => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' && isFinite(v) ? String(v) : '');
+const NUM = (v, max = 1e12) => { v = typeof v === 'string' ? parseFloat(v) : v; return typeof v === 'number' && isFinite(v) ? Math.min(Math.max(v, 0), max) : 0; };
+const COORD = (v, lim) => { v = typeof v === 'string' ? parseFloat(v) : v; return typeof v === 'number' && isFinite(v) && Math.abs(v) <= lim ? v : 0; };
+const uniq = (id, seen) => { id = STR(id, 64).replace(/[^\w\-.:]/g, ''); if (!id || seen.has(id)) id = uid(); seen.add(id); return id; };
+const nvotes = (v, ids) => { const o = {}; if (OBJ(v)) Object.keys(v).forEach(k => { if (!ids || ids.has(k)) o[k] = NUM(v[k]); }); return o; };
+function limpiarEstado(s) {
+  if (!OBJ(s) || !Array.isArray(s.elections)) return null;
+  const els = [], seenE = new Set();
+  s.elections.slice(0, 200).forEach(e => {
+    if (!OBJ(e)) return;
+    const seenP = new Set(), parties = (Array.isArray(e.parties) ? e.parties : []).slice(0, 500).filter(OBJ).map((p, i) => ({ id: uniq(p.id, seenP), sigla: STR(p.sigla, 30) || 'P' + (i + 1), nombre: STR(p.nombre, 120) || STR(p.sigla, 30) || 'Partido ' + (i + 1), color: SAFE_COLOR.test(STR(p.color, 9)) ? p.color : PALETTE[i % PALETTE.length], bloque: STR(p.bloque, 60) || 'Otros' }));
+    const pid = new Set(parties.map(p => p.id)), seenT = new Set();
+    const terr = (Array.isArray(e.territories) ? e.territories : []).slice(0, 1000000).filter(OBJ).map(t => ({ id: uniq(t.id, seenT), codigo: STR(t.codigo, 40), nombre: STR(t.nombre, 200), nivel: STR(t.nivel, 40).trim(), padre: STR(t.padre, 40), pob: NUM(t.pob), icld: NUM(t.icld), censo: NUM(t.censo), votantes: NUM(t.votantes), blancos: NUM(t.blancos), nulos: NUM(t.nulos), nm: NUM(t.nm), mesasTot: NUM(t.mesasTot, 1e9), mesasInf: NUM(t.mesasInf, 1e9), escanos: Math.floor(NUM(t.escanos, 1e6)), cp: STR(t.cp, 40), ur: STR(t.ur, 40), reg: STR(t.reg, 40), lat: COORD(t.lat, 90), lon: COORD(t.lon, 180), votes: nvotes(t.votes, pid) }));
+    const dc = defaultCfg(), c = OBJ(e.cfg) ? e.cfg : {};
+    const cfg = { mode: ['unica', 'distritos'].includes(c.mode) ? c.mode : dc.mode, formula: Object.keys(X.FORMULAS).includes(c.formula) ? c.formula : dc.formula, seats: Math.floor(NUM(c.seats, 100000)), thrType: ['none', 'pct_valid', 'pct_quota'].includes(c.thrType) ? c.thrType : dc.thrType, thrValue: NUM(c.thrValue, 1000), blankValid: typeof c.blankValid === 'boolean' ? c.blankValid : dc.blankValid, idxBlank: typeof c.idxBlank === 'boolean' ? c.idxBlank : dc.idxBlank, circNivel: STR(c.circNivel, 40) };
+    const actas = (Array.isArray(e.actas) ? e.actas : []).slice(0, 1000000).filter(OBJ).map(a => ({ ts: NUM(a.ts, 1e14), terrId: STR(a.terrId, 64), terrNombre: STR(a.terrNombre, 200), mesa: STR(a.mesa, 60), votes: nvotes(a.votes), blancos: NUM(a.blancos), nulos: NUM(a.nulos), nm: NUM(a.nm), prev: STR(a.prev, 80), hash: STR(a.hash, 80) }));
+    const seals = (Array.isArray(e.seals) ? e.seals : []).slice(0, 10000).filter(OBJ).map(x => ({ ts: NUM(x.ts, 1e14), hash: STR(x.hash, 80) }));
+    els.push({ id: uniq(e.id, seenE), name: STR(e.name, 200) || 'Elección', date: STR(e.date, 10), tipo: TIPOS.includes(e.tipo) ? e.tipo : TIPOS[0], desc: STR(e.desc, 2000), cfg, parties, territories: terr, actas, seals });
+  });
+  if (!els.length) return null;
+  const log = (Array.isArray(s.log) ? s.log : []).slice(-1500).filter(OBJ).map(l => ({ ts: NUM(l.ts, 1e14), a: STR(l.a, 60), d: STR(l.d, 400) }));
+  return { v: 1, elections: els, activeId: els.some(e => e.id === s.activeId) ? s.activeId : els[0].id, log, licencia: STR(s.licencia, 120) };
+}
 function normalizeState() {
-  S.licencia = typeof S.licencia === 'string' ? S.licencia.slice(0, 120) : '';
-  S.elections.forEach(e => e.parties.forEach((p, i) => { if (!SAFE_COLOR.test(p.color || '')) p.color = '#64748b'; }));
-  S.elections.forEach(e => { e.cfg = Object.assign(defaultCfg(), e.cfg || {}); e.actas = e.actas || []; e.seals = e.seals || []; e.territories.forEach(t => { t.votes = t.votes || {}; t.nivel = t.nivel || ''; t.padre = t.padre || ''; t.pob = t.pob || 0; t.icld = t.icld || 0; }); });
-  if (!S.elections.find(e => e.id === S.activeId)) S.activeId = S.elections[0].id;
+  const limpio = limpiarEstado(S);
+  S = limpio || blankState();
 }
 /* Migración: la v1.0 guardaba elecciones de demostración en el navegador; desde la 1.1 se eliminan solas (no toca datos propios). */
 function purgeDemo(s) {
