@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 — 2026-12-09
+- **Nueva imagen:** diseño más sobrio y aireado, barra lateral oscura, títulos en serif, tarjetas con más espacio y una franja tricolor discreta. Tema oscuro con acento dorado.
+- **Nuevo logo:** un hemiciclo de escaños con los colores de la bandera de Colombia. Reemplaza los íconos anteriores (aplicación web, PWA e instaladores de escritorio).
+- Se quitaron los emojis de la interfaz; los botones usan íconos limpios.
+
 ## 1.2.1 — 2026-12-09
 - **Más sólida con archivos de todo tipo:** se probó con CSV, JSON y PDF dañados, enormes o malintencionados. Una copia de seguridad alterada ya no puede romper la aplicación: se limpia y valida al restaurarla.
 - **Sin errores con cero partidos:** las pestañas de análisis muestran un aviso claro en vez de fallar.
